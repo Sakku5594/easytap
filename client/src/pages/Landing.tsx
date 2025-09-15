@@ -19,8 +19,8 @@ export default function Landing() {
             <span className="block text-primary">Aggregator Platform</span>
           </h2>
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Integrate multiple payment gateways through a single API. 
-            PayU, Cashfree, Axis Bank and more - all behind one unified interface.
+            Integrate multiple premium payment gateways through a single API. 
+            All major providers unified behind one seamless interface.
           </p>
           <Button 
             size="lg" 
@@ -43,7 +43,7 @@ export default function Landing() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Access 43+ payment gateways including PayU, Cashfree, and Axis Bank through a single integration.
+                Access multiple premium payment gateways through a single unified integration.
               </p>
             </CardContent>
           </Card>

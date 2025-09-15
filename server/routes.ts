@@ -6,6 +6,7 @@ import { authenticateApiKey, rateLimitApiKey, ApiAuthenticatedRequest } from "./
 import { paymentService } from "./services/paymentService";
 import { gatewayService } from "./services/gatewayService";
 import { commissionService } from "./services/commissionService";
+import { GatewayMapper } from "./utils/gatewayMapping";
 import crypto from "crypto";
 import { z } from "zod";
 
@@ -55,7 +56,7 @@ const createSettlementDetailSchema = z.object({
 
 const createGatewaySchema = z.object({
   name: z.string().min(1),
-  type: z.enum(['payu', 'cashfree', 'axis']),
+  type: z.enum(['gateway-a', 'gateway-b', 'gateway-c', 'payu', 'cashfree', 'axis']), // Support both generic and legacy types
   companyName: z.string().min(1),
   apiUrl: z.string().url(),
   credentials: z.object({
@@ -444,7 +445,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/admin/gateways', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const gateways = await storage.getGateways();
-      res.json(gateways);
+      
+      // Mask implementation types to generic types for user display
+      const maskedGateways = gateways.map(gateway => ({
+        ...gateway,
+        type: GatewayMapper.toGenericType(gateway.type)
+      }));
+      
+      res.json(maskedGateways);
     } catch (error) {
       console.error('Gateways fetch error:', error);
       res.status(500).json({ message: 'Failed to fetch gateways' });
@@ -455,15 +463,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = createGatewaySchema.parse(req.body);
       
+      // Map generic type to implementation type for storage
+      const implementationType = GatewayMapper.toImplementationType(validatedData.type);
+      
       // Encrypt credentials
       const encryptedCredentials = await gatewayService.encryptCredentials(validatedData.credentials);
       
       const gateway = await storage.createGateway({
         ...validatedData,
+        type: implementationType, // Store the implementation type in the database
         credentials: encryptedCredentials,
       });
 
-      res.json(gateway);
+      // Always return generic type regardless of input type
+      const responseGateway = {
+        ...gateway,
+        type: GatewayMapper.toGenericType(gateway.type), // Always return generic type
+      };
+
+      res.json(responseGateway);
     } catch (error) {
       console.error('Gateway creation error:', error);
       res.status(400).json({ 

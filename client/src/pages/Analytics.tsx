@@ -207,7 +207,7 @@ export default function Analytics() {
               <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                 <div className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  <span className="font-medium">PayU</span>
+                  <span className="font-medium">Gateway A</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge variant="default" className="bg-green-100 text-green-800">98.5%</Badge>
@@ -218,7 +218,7 @@ export default function Analytics() {
               <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                 <div className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                  <span className="font-medium">Cashfree</span>
+                  <span className="font-medium">Gateway B</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge variant="default" className="bg-blue-100 text-blue-800">97.2%</Badge>
@@ -229,7 +229,7 @@ export default function Analytics() {
               <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                 <div className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                  <span className="font-medium">Axis Bank</span>
+                  <span className="font-medium">Gateway C</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge variant="default" className="bg-yellow-100 text-yellow-800">95.8%</Badge>

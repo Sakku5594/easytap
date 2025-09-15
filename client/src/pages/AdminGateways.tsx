@@ -21,7 +21,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 
 const createGatewaySchema = z.object({
   name: z.string().min(1, "Gateway name is required"),
-  type: z.enum(["payu", "cashfree", "axis"]),
+  type: z.enum(["gateway-a", "gateway-b", "gateway-c"]),
   companyName: z.string().min(1, "Company name is required"),
   apiUrl: z.string().url("Valid API URL is required"),
   credentials: z.object({
@@ -76,7 +76,7 @@ export default function AdminGateways() {
     resolver: zodResolver(createGatewaySchema),
     defaultValues: {
       name: "",
-      type: "payu",
+      type: "gateway-a",
       companyName: "",
       apiUrl: "",
       credentials: {
@@ -150,6 +150,10 @@ export default function AdminGateways() {
 
   const getTypeColor = (type: string) => {
     const colors = {
+      "gateway-a": "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400",
+      "gateway-b": "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400",
+      "gateway-c": "bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400",
+      // Legacy support for existing gateways
       payu: "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400",
       cashfree: "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400",
       axis: "bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400",
@@ -265,9 +269,9 @@ export default function AdminGateways() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="payu">PayU</SelectItem>
-                            <SelectItem value="cashfree">Cashfree</SelectItem>
-                            <SelectItem value="axis">Axis Bank</SelectItem>
+                            <SelectItem value="gateway-a">Gateway A</SelectItem>
+                            <SelectItem value="gateway-b">Gateway B</SelectItem>
+                            <SelectItem value="gateway-c">Gateway C</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -479,7 +483,9 @@ export default function AdminGateways() {
                       <div className="flex items-center space-x-2">
                         <h3 className="font-medium text-foreground">{gateway.name}</h3>
                         <Badge className={getTypeColor(gateway.type)}>
-                          {gateway.type.toUpperCase()}
+                          {gateway.type.includes('gateway-') 
+                            ? gateway.type.replace('gateway-', 'Gateway ').toUpperCase()
+                            : gateway.type.toUpperCase()}
                         </Badge>
                         {gateway.isTestMode && (
                           <Badge variant="outline">Test</Badge>

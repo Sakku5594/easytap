@@ -1,5 +1,6 @@
 import { Gateway } from "@shared/schema";
 import { storage } from "../storage";
+import { GatewayMapper } from "../utils/gatewayMapping";
 import crypto from "crypto";
 
 export interface GatewayCredentials {
@@ -55,7 +56,10 @@ export class GatewayService {
   }
 
   async selectGateway(type?: string): Promise<Gateway | null> {
-    const gateways = await storage.getActiveGateways(type);
+    // Convert generic type to implementation type if needed
+    const implementationType = type ? GatewayMapper.toImplementationType(type) : undefined;
+    
+    const gateways = await storage.getActiveGateways(implementationType);
     if (gateways.length === 0) return null;
 
     // Simple round-robin selection - can be enhanced with load balancing
@@ -67,7 +71,10 @@ export class GatewayService {
     try {
       const credentials = this.getDecryptedCredentials(gateway);
       
-      switch (gateway.type) {
+      // Convert gateway type to implementation type for processing
+      const implementationType = GatewayMapper.toImplementationType(gateway.type);
+      
+      switch (implementationType) {
         case 'payu':
           return await this.processPayUPayment(credentials, request, gateway);
         case 'cashfree':
@@ -75,7 +82,7 @@ export class GatewayService {
         case 'axis':
           return await this.processAxisPayment(credentials, request, gateway);
         default:
-          throw new Error(`Unsupported gateway type: ${gateway.type}`);
+          throw new Error(`Unsupported gateway implementation type: ${implementationType}`);
       }
     } catch (error) {
       console.error(`Gateway ${gateway.name} error:`, error);
