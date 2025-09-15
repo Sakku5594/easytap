@@ -118,6 +118,24 @@ export const apiLogs = pgTable("api_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Settlement Details table
+export const settlementDetails = pgTable("settlement_details", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  type: varchar("type").notNull(), // 'bank', 'upi'
+  accountName: varchar("account_name").notNull(),
+  accountNumber: varchar("account_number"), // for bank accounts
+  ifscCode: varchar("ifsc_code"), // for bank accounts
+  bankName: varchar("bank_name"), // for bank accounts
+  upiId: varchar("upi_id"), // for UPI accounts
+  status: varchar("status").default('pending'), // 'pending', 'approved', 'rejected'
+  approvedBy: varchar("approved_by"),
+  rejectionReason: text("rejection_reason"),
+  isDefault: boolean("is_default").default(false),
+  requestedAt: timestamp("requested_at").defaultNow(),
+  approvedAt: timestamp("approved_at"),
+});
+
 // Commission Config table
 export const commissionConfigs = pgTable("commission_configs", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -137,6 +155,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   apiKeys: many(apiKeys),
   transactions: many(transactions),
   withdrawals: many(withdrawals),
+  settlementDetails: many(settlementDetails),
   commissionConfigs: many(commissionConfigs),
 }));
 
@@ -178,6 +197,13 @@ export const apiLogsRelations = relations(apiLogs, ({ one }) => ({
   apiKey: one(apiKeys, {
     fields: [apiLogs.apiKeyId],
     references: [apiKeys.id],
+  }),
+}));
+
+export const settlementDetailsRelations = relations(settlementDetails, ({ one }) => ({
+  user: one(users, {
+    fields: [settlementDetails.userId],
+    references: [users.id],
   }),
 }));
 
@@ -224,6 +250,14 @@ export const insertWithdrawalSchema = createInsertSchema(withdrawals).omit({
   completedAt: true,
 });
 
+export const insertSettlementDetailSchema = createInsertSchema(settlementDetails).omit({
+  id: true,
+  approvedBy: true,
+  rejectionReason: true,
+  requestedAt: true,
+  approvedAt: true,
+});
+
 export const insertCommissionConfigSchema = createInsertSchema(commissionConfigs).omit({
   id: true,
   createdAt: true,
@@ -247,6 +281,9 @@ export type Withdrawal = typeof withdrawals.$inferSelect;
 export type InsertWithdrawal = z.infer<typeof insertWithdrawalSchema>;
 
 export type ApiLog = typeof apiLogs.$inferSelect;
+
+export type SettlementDetail = typeof settlementDetails.$inferSelect;
+export type InsertSettlementDetail = z.infer<typeof insertSettlementDetailSchema>;
 
 export type CommissionConfig = typeof commissionConfigs.$inferSelect;
 export type InsertCommissionConfig = z.infer<typeof insertCommissionConfigSchema>;

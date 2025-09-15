@@ -32,12 +32,25 @@ const createApiKeySchema = z.object({
 
 const createWithdrawalSchema = z.object({
   amount: z.number().positive(),
-  bankDetails: z.object({
-    accountNumber: z.string(),
-    ifscCode: z.string(),
-    accountHolderName: z.string(),
-    bankName: z.string(),
-  }),
+  settlementDetailId: z.string().optional(), // If not provided, uses default
+});
+
+const createSettlementDetailSchema = z.object({
+  type: z.enum(['bank', 'upi']),
+  accountName: z.string().min(1),
+  accountNumber: z.string().optional(),
+  ifscCode: z.string().optional(),
+  bankName: z.string().optional(),
+  upiId: z.string().optional(),
+}).refine((data) => {
+  if (data.type === 'bank') {
+    return data.accountNumber && data.ifscCode && data.bankName;
+  } else if (data.type === 'upi') {
+    return data.upiId;
+  }
+  return false;
+}, {
+  message: "Bank accounts require accountNumber, ifscCode, and bankName. UPI accounts require upiId.",
 });
 
 const createGatewaySchema = z.object({
@@ -258,10 +271,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Insufficient wallet balance' });
       }
 
+      // Get settlement detail - either specified ID or default
+      let settlementDetail;
+      if (validatedData.settlementDetailId) {
+        // Get specific settlement detail
+        const userSettlements = await storage.getUserSettlementDetails(userId);
+        settlementDetail = userSettlements.find(s => s.id === validatedData.settlementDetailId && s.status === 'approved');
+        
+        if (!settlementDetail) {
+          return res.status(400).json({ message: 'Invalid or unapproved settlement detail' });
+        }
+      } else {
+        // Get default approved settlement detail
+        const approvedSettlements = await storage.getApprovedSettlementDetails(userId);
+        settlementDetail = approvedSettlements.find(s => s.isDefault);
+        
+        if (!settlementDetail) {
+          return res.status(400).json({ 
+            message: 'No approved settlement details found. Please add and get approval for bank/UPI details first.' 
+          });
+        }
+      }
+
+      // Convert settlement detail to bank details format
+      const bankDetails = settlementDetail.type === 'bank' 
+        ? {
+            accountNumber: settlementDetail.accountNumber!,
+            ifscCode: settlementDetail.ifscCode!,
+            accountHolderName: settlementDetail.accountName,
+            bankName: settlementDetail.bankName!,
+          }
+        : {
+            upiId: settlementDetail.upiId!,
+            accountHolderName: settlementDetail.accountName,
+          };
+
       const withdrawal = await storage.createWithdrawal({
         userId,
         amount: validatedData.amount.toString(),
-        bankDetails: validatedData.bankDetails,
+        bankDetails,
       });
 
       res.json(withdrawal);
@@ -270,6 +318,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(400).json({ 
         message: error instanceof Error ? error.message : 'Failed to create withdrawal request' 
       });
+    }
+  });
+
+  // Settlement Details management
+  app.get('/api/settlement-details', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const settlementDetails = await storage.getUserSettlementDetails(userId);
+      
+      // Mask sensitive data for security
+      const maskedDetails = settlementDetails.map(detail => ({
+        ...detail,
+        accountNumber: detail.accountNumber ? `****${detail.accountNumber.slice(-4)}` : undefined,
+        upiId: detail.upiId && detail.upiId.includes('@') 
+          ? `${detail.upiId.split('@')[0].slice(0, 3)}***@${detail.upiId.split('@')[1]}`
+          : detail.upiId ? `${detail.upiId.slice(0, 3)}***` : undefined,
+      }));
+      
+      res.json(maskedDetails);
+    } catch (error) {
+      console.error('Settlement details fetch error:', error);
+      res.status(500).json({ message: 'Failed to fetch settlement details' });
+    }
+  });
+
+  app.post('/api/settlement-details', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = createSettlementDetailSchema.parse(req.body);
+      
+      const settlementDetail = await storage.createSettlementDetail({
+        userId,
+        ...validatedData,
+      });
+
+      res.json(settlementDetail);
+    } catch (error) {
+      console.error('Settlement detail creation error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Failed to create settlement detail' 
+      });
+    }
+  });
+
+  app.get('/api/settlement-details/approved', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const approvedDetails = await storage.getApprovedSettlementDetails(userId);
+      
+      // Mask sensitive data for security
+      const maskedDetails = approvedDetails.map(detail => ({
+        ...detail,
+        accountNumber: detail.accountNumber ? `****${detail.accountNumber.slice(-4)}` : undefined,
+        upiId: detail.upiId ? `${detail.upiId.split('@')[0].slice(0, 3)}***@${detail.upiId.split('@')[1]}` : undefined,
+      }));
+      
+      res.json(maskedDetails);
+    } catch (error) {
+      console.error('Approved settlement details fetch error:', error);
+      res.status(500).json({ message: 'Failed to fetch approved settlement details' });
+    }
+  });
+
+  app.get('/api/settlement-details/default', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const approvedDetails = await storage.getApprovedSettlementDetails(userId);
+      const defaultDetail = approvedDetails.find(d => d.isDefault);
+      
+      if (!defaultDetail) {
+        return res.status(404).json({ message: 'No default settlement detail found' });
+      }
+
+      // Mask sensitive data for security
+      const maskedDetail = {
+        ...defaultDetail,
+        accountNumber: defaultDetail.accountNumber ? `****${defaultDetail.accountNumber.slice(-4)}` : undefined,
+        upiId: defaultDetail.upiId ? `${defaultDetail.upiId.split('@')[0].slice(0, 3)}***@${defaultDetail.upiId.split('@')[1]}` : undefined,
+      };
+      
+      res.json(maskedDetail);
+    } catch (error) {
+      console.error('Default settlement detail fetch error:', error);
+      res.status(500).json({ message: 'Failed to fetch default settlement detail' });
+    }
+  });
+
+  app.patch('/api/settlement-details/:id/default', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Check if the settlement detail exists and is approved
+      const userSettlements = await storage.getUserSettlementDetails(userId);
+      const settlementDetail = userSettlements.find(s => s.id === req.params.id);
+      
+      if (!settlementDetail) {
+        return res.status(404).json({ message: 'Settlement detail not found' });
+      }
+      
+      if (settlementDetail.status !== 'approved') {
+        return res.status(400).json({ message: 'Can only set approved settlement details as default' });
+      }
+      
+      await storage.setDefaultSettlementDetail(userId, req.params.id);
+      
+      res.json({ message: 'Default settlement detail updated successfully' });
+    } catch (error) {
+      console.error('Default settlement detail update error:', error);
+      res.status(500).json({ message: 'Failed to update default settlement detail' });
     }
   });
 
@@ -344,6 +501,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Withdrawal update error:', error);
       res.status(500).json({ message: 'Failed to update withdrawal' });
+    }
+  });
+
+  app.get('/api/admin/settlement-details/pending', isAuthenticated, requireAdminRoleSession, async (req, res) => {
+    try {
+      const settlementDetails = await storage.getPendingSettlementDetails();
+      res.json(settlementDetails);
+    } catch (error) {
+      console.error('Pending settlement details fetch error:', error);
+      res.status(500).json({ message: 'Failed to fetch pending settlement details' });
+    }
+  });
+
+  app.patch('/api/admin/settlement-details/:id', isAuthenticated, requireAdminRoleSession, async (req: any, res) => {
+    try {
+      const { status, rejectionReason } = req.body;
+      const adminId = req.user.claims.sub;
+      
+      const updates: any = { status };
+      
+      if (status === 'approved') {
+        updates.approvedBy = adminId;
+        updates.approvedAt = new Date();
+      } else if (status === 'rejected') {
+        updates.rejectionReason = rejectionReason;
+      }
+
+      const settlementDetail = await storage.updateSettlementDetail(req.params.id, updates);
+      res.json(settlementDetail);
+    } catch (error) {
+      console.error('Settlement detail update error:', error);
+      res.status(500).json({ message: 'Failed to update settlement detail' });
     }
   });
 

@@ -4,6 +4,7 @@ import {
   apiKeys,
   transactions,
   withdrawals,
+  settlementDetails,
   apiLogs,
   commissionConfigs,
   type User,
@@ -16,6 +17,8 @@ import {
   type InsertTransaction,
   type Withdrawal,
   type InsertWithdrawal,
+  type SettlementDetail,
+  type InsertSettlementDetail,
   type ApiLog,
   type CommissionConfig,
   type InsertCommissionConfig,
@@ -56,6 +59,14 @@ export interface IStorage {
   getUserWithdrawals(userId: string): Promise<Withdrawal[]>;
   getPendingWithdrawals(): Promise<Withdrawal[]>;
   updateWithdrawal(id: string, updates: Partial<Withdrawal>): Promise<Withdrawal>;
+
+  // Settlement Details operations
+  createSettlementDetail(detail: InsertSettlementDetail): Promise<SettlementDetail>;
+  getUserSettlementDetails(userId: string): Promise<SettlementDetail[]>;
+  getApprovedSettlementDetails(userId: string): Promise<SettlementDetail[]>;
+  getPendingSettlementDetails(): Promise<SettlementDetail[]>;
+  updateSettlementDetail(id: string, updates: Partial<SettlementDetail>): Promise<SettlementDetail>;
+  setDefaultSettlementDetail(userId: string, detailId: string): Promise<void>;
 
   // API Logs
   createApiLog(log: Omit<ApiLog, 'id' | 'createdAt'>): Promise<void>;
@@ -261,6 +272,66 @@ export class DatabaseStorage implements IStorage {
       .where(eq(withdrawals.id, id))
       .returning();
     return updated;
+  }
+
+  // Settlement Details operations
+  async createSettlementDetail(detail: InsertSettlementDetail): Promise<SettlementDetail> {
+    const [created] = await db.insert(settlementDetails).values(detail).returning();
+    return created;
+  }
+
+  async getUserSettlementDetails(userId: string): Promise<SettlementDetail[]> {
+    return await db
+      .select()
+      .from(settlementDetails)
+      .where(eq(settlementDetails.userId, userId))
+      .orderBy(desc(settlementDetails.requestedAt));
+  }
+
+  async getApprovedSettlementDetails(userId: string): Promise<SettlementDetail[]> {
+    return await db
+      .select()
+      .from(settlementDetails)
+      .where(and(
+        eq(settlementDetails.userId, userId),
+        eq(settlementDetails.status, 'approved')
+      ))
+      .orderBy(desc(settlementDetails.approvedAt));
+  }
+
+  async getPendingSettlementDetails(): Promise<SettlementDetail[]> {
+    return await db
+      .select()
+      .from(settlementDetails)
+      .where(eq(settlementDetails.status, 'pending'))
+      .orderBy(desc(settlementDetails.requestedAt));
+  }
+
+  async updateSettlementDetail(id: string, updates: Partial<SettlementDetail>): Promise<SettlementDetail> {
+    const [updated] = await db
+      .update(settlementDetails)
+      .set(updates)
+      .where(eq(settlementDetails.id, id))
+      .returning();
+    return updated;
+  }
+
+  async setDefaultSettlementDetail(userId: string, detailId: string): Promise<void> {
+    // First, remove default from all other settlement details for this user
+    await db
+      .update(settlementDetails)
+      .set({ isDefault: false })
+      .where(eq(settlementDetails.userId, userId));
+
+    // Then set the specified detail as default
+    await db
+      .update(settlementDetails)
+      .set({ isDefault: true })
+      .where(and(
+        eq(settlementDetails.id, detailId),
+        eq(settlementDetails.userId, userId),
+        eq(settlementDetails.status, 'approved')
+      ));
   }
 
   // API Logs
