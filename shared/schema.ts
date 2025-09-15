@@ -1,0 +1,252 @@
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  decimal,
+  integer,
+  boolean,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Users table
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  walletBalance: decimal("wallet_balance", { precision: 15, scale: 2 }).default('0.00'),
+  role: varchar("role").default('user'), // 'user' or 'admin'
+  status: varchar("status").default('active'), // 'active', 'suspended', 'pending'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Gateways table
+export const gateways = pgTable("gateways", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  type: varchar("type").notNull(), // 'payu', 'cashfree', 'axis'
+  companyName: varchar("company_name").notNull(),
+  apiUrl: text("api_url").notNull(),
+  credentials: jsonb("credentials").notNull(), // encrypted credentials
+  status: varchar("status").default('active'), // 'active', 'inactive', 'maintenance'
+  priority: integer("priority").default(1),
+  isTestMode: boolean("is_test_mode").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// API Keys table
+export const apiKeys = pgTable("api_keys", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  name: varchar("name").notNull(),
+  keyHash: text("key_hash").notNull(), // hashed API key
+  keyPrefix: varchar("key_prefix").notNull(), // first 8 chars for display
+  environment: varchar("environment").notNull(), // 'production', 'sandbox'
+  status: varchar("status").default('active'), // 'active', 'revoked'
+  lastUsedAt: timestamp("last_used_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Transactions table
+export const transactions = pgTable("transactions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  gatewayId: uuid("gateway_id"),
+  externalId: varchar("external_id"), // from client
+  gatewayTransactionId: varchar("gateway_transaction_id"), // from gateway
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  currency: varchar("currency").default('INR'),
+  commission: decimal("commission", { precision: 15, scale: 2 }).default('0.00'),
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 4 }).default('0.0000'),
+  status: varchar("status").notNull(), // 'pending', 'success', 'failed', 'cancelled'
+  gatewayStatus: varchar("gateway_status"), // raw status from gateway
+  gatewayResponse: jsonb("gateway_response"), // full response from gateway
+  clientResponse: jsonb("client_response"), // masked response sent to client
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Withdrawals table
+export const withdrawals = pgTable("withdrawals", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  bankDetails: jsonb("bank_details").notNull(),
+  status: varchar("status").default('pending'), // 'pending', 'approved', 'rejected', 'completed'
+  approvedBy: varchar("approved_by"),
+  rejectionReason: text("rejection_reason"),
+  requestedAt: timestamp("requested_at").defaultNow(),
+  approvedAt: timestamp("approved_at"),
+  completedAt: timestamp("completed_at"),
+});
+
+// API Logs table
+export const apiLogs = pgTable("api_logs", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"),
+  apiKeyId: uuid("api_key_id"),
+  endpoint: varchar("endpoint").notNull(),
+  method: varchar("method").notNull(),
+  requestPayload: jsonb("request_payload"),
+  responsePayload: jsonb("response_payload"),
+  statusCode: integer("status_code"),
+  responseTime: integer("response_time"), // in milliseconds
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Commission Config table
+export const commissionConfigs = pgTable("commission_configs", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"),
+  gatewayType: varchar("gateway_type"), // null for default
+  percentage: decimal("percentage", { precision: 5, scale: 4 }).default('0.0000'),
+  flatFee: decimal("flat_fee", { precision: 10, scale: 2 }).default('0.00'),
+  minAmount: decimal("min_amount", { precision: 15, scale: 2 }),
+  maxAmount: decimal("max_amount", { precision: 15, scale: 2 }),
+  isActive: boolean("is_active").default(true),
+  effectiveDate: timestamp("effective_date").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  apiKeys: many(apiKeys),
+  transactions: many(transactions),
+  withdrawals: many(withdrawals),
+  commissionConfigs: many(commissionConfigs),
+}));
+
+export const gatewaysRelations = relations(gateways, ({ many }) => ({
+  transactions: many(transactions),
+}));
+
+export const apiKeysRelations = relations(apiKeys, ({ one, many }) => ({
+  user: one(users, {
+    fields: [apiKeys.userId],
+    references: [users.id],
+  }),
+  logs: many(apiLogs),
+}));
+
+export const transactionsRelations = relations(transactions, ({ one }) => ({
+  user: one(users, {
+    fields: [transactions.userId],
+    references: [users.id],
+  }),
+  gateway: one(gateways, {
+    fields: [transactions.gatewayId],
+    references: [gateways.id],
+  }),
+}));
+
+export const withdrawalsRelations = relations(withdrawals, ({ one }) => ({
+  user: one(users, {
+    fields: [withdrawals.userId],
+    references: [users.id],
+  }),
+}));
+
+export const apiLogsRelations = relations(apiLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [apiLogs.userId],
+    references: [users.id],
+  }),
+  apiKey: one(apiKeys, {
+    fields: [apiLogs.apiKeyId],
+    references: [apiKeys.id],
+  }),
+}));
+
+export const commissionConfigsRelations = relations(commissionConfigs, ({ one }) => ({
+  user: one(users, {
+    fields: [commissionConfigs.userId],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertGatewaySchema = createInsertSchema(gateways).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
+  id: true,
+  keyHash: true,
+  keyPrefix: true,
+  lastUsedAt: true,
+  createdAt: true,
+});
+
+export const insertTransactionSchema = createInsertSchema(transactions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWithdrawalSchema = createInsertSchema(withdrawals).omit({
+  id: true,
+  approvedBy: true,
+  rejectionReason: true,
+  requestedAt: true,
+  approvedAt: true,
+  completedAt: true,
+});
+
+export const insertCommissionConfigSchema = createInsertSchema(commissionConfigs).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type UpsertUser = typeof users.$inferInsert;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Gateway = typeof gateways.$inferSelect;
+export type InsertGateway = z.infer<typeof insertGatewaySchema>;
+
+export type ApiKey = typeof apiKeys.$inferSelect;
+export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
+
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+
+export type Withdrawal = typeof withdrawals.$inferSelect;
+export type InsertWithdrawal = z.infer<typeof insertWithdrawalSchema>;
+
+export type ApiLog = typeof apiLogs.$inferSelect;
+
+export type CommissionConfig = typeof commissionConfigs.$inferSelect;
+export type InsertCommissionConfig = z.infer<typeof insertCommissionConfigSchema>;
