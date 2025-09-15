@@ -155,3 +155,34 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+export const requireAdminRoleSession: RequestHandler = async (req, res, next) => {
+  try {
+    const user = req.user as any;
+    const userId = user?.claims?.sub;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'Authentication required',
+      });
+    }
+
+    const dbUser = await storage.getUser(userId);
+    
+    if (!dbUser || dbUser.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        error: 'Admin access required',
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Session admin role check error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Authorization service error',
+    });
+  }
+};

@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
-import { authenticateApiKey, requireAdminRole, rateLimitApiKey, AuthenticatedRequest } from "./middleware/apiAuth";
+import { setupAuth, isAuthenticated, requireAdminRoleSession } from "./replitAuth";
+import { authenticateApiKey, rateLimitApiKey, ApiAuthenticatedRequest } from "./middleware/apiAuth";
 import { paymentService } from "./services/paymentService";
 import { gatewayService } from "./services/gatewayService";
 import { commissionService } from "./services/commissionService";
@@ -75,10 +75,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Public API routes (require API key authentication)
-  app.post('/api/v1/payments', authenticateApiKey, rateLimitApiKey(100), async (req: AuthenticatedRequest, res) => {
+  app.post('/api/v1/payments', authenticateApiKey, rateLimitApiKey(100), async (req: ApiAuthenticatedRequest, res) => {
     try {
       const validatedData = createPaymentSchema.parse(req.body);
-      const result = await paymentService.createPayment(req.user!.id, validatedData);
+      const result = await paymentService.createPayment(req.apiAuth!.userId, validatedData);
       
       res.json({
         success: true,
@@ -93,11 +93,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/v1/payments/:transactionId', authenticateApiKey, rateLimitApiKey(200), async (req: AuthenticatedRequest, res) => {
+  app.get('/api/v1/payments/:transactionId', authenticateApiKey, rateLimitApiKey(200), async (req: ApiAuthenticatedRequest, res) => {
     try {
       const transaction = await paymentService.getTransactionStatus(req.params.transactionId);
       
-      if (!transaction || transaction.userId !== req.user!.id) {
+      if (!transaction || transaction.userId !== req.apiAuth!.userId) {
         return res.status(404).json({
           success: false,
           error: 'Transaction not found',
@@ -124,7 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/v1/refunds', authenticateApiKey, rateLimitApiKey(50), async (req: AuthenticatedRequest, res) => {
+  app.post('/api/v1/refunds', authenticateApiKey, rateLimitApiKey(50), async (req: ApiAuthenticatedRequest, res) => {
     try {
       const { transactionId, amount } = req.body;
       
@@ -254,7 +254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check user balance
       const user = await storage.getUser(userId);
-      if (!user || parseFloat(user.walletBalance) < validatedData.amount) {
+      if (!user || parseFloat(user.walletBalance || '0') < validatedData.amount) {
         return res.status(400).json({ message: 'Insufficient wallet balance' });
       }
 
@@ -274,7 +274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes
-  app.get('/api/admin/stats', isAuthenticated, requireAdminRole, async (req, res) => {
+  app.get('/api/admin/stats', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const stats = await storage.getSystemStats();
       res.json(stats);
@@ -284,7 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/gateways', isAuthenticated, requireAdminRole, async (req, res) => {
+  app.get('/api/admin/gateways', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const gateways = await storage.getGateways();
       res.json(gateways);
@@ -294,7 +294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/gateways', isAuthenticated, requireAdminRole, async (req, res) => {
+  app.post('/api/admin/gateways', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const validatedData = createGatewaySchema.parse(req.body);
       
@@ -315,7 +315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/withdrawals/pending', isAuthenticated, requireAdminRole, async (req, res) => {
+  app.get('/api/admin/withdrawals/pending', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const withdrawals = await storage.getPendingWithdrawals();
       res.json(withdrawals);
@@ -325,7 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/admin/withdrawals/:id', isAuthenticated, requireAdminRole, async (req: any, res) => {
+  app.patch('/api/admin/withdrawals/:id', isAuthenticated, requireAdminRoleSession, async (req: any, res) => {
     try {
       const { status, rejectionReason } = req.body;
       const adminId = req.user.claims.sub;
@@ -347,7 +347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/transactions', isAuthenticated, requireAdminRole, async (req, res) => {
+  app.get('/api/admin/transactions', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 100;
       const transactions = await storage.getAllTransactions(limit);

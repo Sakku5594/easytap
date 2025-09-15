@@ -2,9 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { storage } from '../storage';
 
-export interface AuthenticatedRequest extends Request {
-  user?: {
-    id: string;
+export interface ApiAuthenticatedRequest extends Request {
+  apiAuth?: {
+    userId: string;
     apiKey: {
       id: string;
       name: string;
@@ -14,7 +14,7 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export const authenticateApiKey = async (
-  req: AuthenticatedRequest,
+  req: ApiAuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
@@ -56,9 +56,9 @@ export const authenticateApiKey = async (
       });
     }
 
-    // Attach user and API key info to request
-    req.user = {
-      id: user.id,
+    // Attach API key authentication info to request
+    req.apiAuth = {
+      userId: user.id,
       apiKey: {
         id: storedApiKey.id,
         name: storedApiKey.name,
@@ -73,6 +73,7 @@ export const authenticateApiKey = async (
       endpoint: req.originalUrl,
       method: req.method,
       requestPayload: req.body,
+      responsePayload: null, // Will be updated by response middleware
       statusCode: 200, // Will be updated by response middleware
       responseTime: 0, // Will be calculated by response middleware
       ipAddress: req.ip || req.connection.remoteAddress || 'unknown',
@@ -90,19 +91,19 @@ export const authenticateApiKey = async (
 };
 
 export const requireAdminRole = async (
-  req: AuthenticatedRequest,
+  req: ApiAuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
   try {
-    if (!req.user) {
+    if (!req.apiAuth) {
       return res.status(401).json({
         success: false,
         error: 'Authentication required',
       });
     }
 
-    const user = await storage.getUser(req.user.id);
+    const user = await storage.getUser(req.apiAuth.userId);
     
     if (!user || user.role !== 'admin') {
       return res.status(403).json({
@@ -125,12 +126,12 @@ export const requireAdminRole = async (
 const requestCounts = new Map<string, { count: number; resetTime: number }>();
 
 export const rateLimitApiKey = (requestsPerMinute: number = 100) => {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
+  return (req: ApiAuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.apiAuth) {
       return next(); // Let auth middleware handle this
     }
 
-    const key = req.user.apiKey.id;
+    const key = req.apiAuth.apiKey.id;
     const now = Date.now();
     const windowStart = Math.floor(now / 60000) * 60000; // 1-minute window
 

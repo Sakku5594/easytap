@@ -31,11 +31,11 @@ export class CommissionService {
       };
       
       const rate = config 
-        ? parseFloat(config.percentage) 
+        ? parseFloat(config.percentage || '0') 
         : defaultRates[gatewayType as keyof typeof defaultRates]?.percentage || defaultRates.default.percentage;
       
       const flatFee = config 
-        ? parseFloat(config.flatFee) 
+        ? parseFloat(config.flatFee || '0') 
         : defaultRates[gatewayType as keyof typeof defaultRates]?.flatFee || defaultRates.default.flatFee;
       
       // Calculate commission

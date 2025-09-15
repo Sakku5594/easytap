@@ -127,14 +127,15 @@ export class PaymentService {
 
     // If payment is successful, update user wallet
     if (status === 'success') {
-      await storage.updateUserWallet(transaction.userId, transaction.commission);
+      await storage.updateUserWallet(transaction.userId, transaction.commission || '0');
     }
 
     return updatedTransaction;
   }
 
   async getTransactionStatus(transactionId: string): Promise<Transaction | null> {
-    return await storage.getTransaction(transactionId);
+    const transaction = await storage.getTransaction(transactionId);
+    return transaction || null;
   }
 
   async refundPayment(transactionId: string, amount?: number): Promise<PaymentResult> {
@@ -152,11 +153,11 @@ export class PaymentService {
     // Create refund transaction
     const refundData: InsertTransaction = {
       userId: transaction.userId,
-      gatewayId: transaction.gatewayId,
+      gatewayId: transaction.gatewayId || undefined,
       externalId: `REFUND_${transaction.id}`,
       amount: (-refundAmount).toString(),
       currency: transaction.currency,
-      commission: (-parseFloat(transaction.commission)).toString(),
+      commission: (-parseFloat(transaction.commission || '0')).toString(),
       commissionRate: transaction.commissionRate,
       status: 'pending',
       metadata: {
@@ -174,7 +175,7 @@ export class PaymentService {
     });
 
     // Update user wallet (deduct commission)
-    await storage.updateUserWallet(transaction.userId, (-parseFloat(transaction.commission)).toString());
+    await storage.updateUserWallet(transaction.userId, (-parseFloat(transaction.commission || '0')).toString());
 
     return {
       success: true,
