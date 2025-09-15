@@ -33,15 +33,22 @@ export interface PaymentResult {
 }
 
 export class PaymentService {
-  async createPayment(userId: string, request: CreatePaymentRequest): Promise<PaymentResult> {
+  async createPayment(userId: string, request: CreatePaymentRequest, apiKeyId?: string): Promise<PaymentResult> {
     try {
       // Generate unique order ID if not provided
       const orderId = request.orderId || this.generateOrderId();
 
-      // Select appropriate gateway
-      const gateway = await gatewayService.selectGateway(request.gatewayType);
+      // Select appropriate gateway - use assigned gateways if API key provided
+      let gateway: any = null;
+      if (apiKeyId) {
+        gateway = await gatewayService.selectGatewayForApiKey(apiKeyId, request.gatewayType);
+      } else {
+        // Fallback to general selection for non-API-key requests
+        gateway = await gatewayService.selectGateway(request.gatewayType);
+      }
+      
       if (!gateway) {
-        throw new Error('No active gateway available');
+        throw new Error('No active gateway available for this API key');
       }
 
       // Calculate commission

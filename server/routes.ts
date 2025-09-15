@@ -92,7 +92,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/v1/payments', authenticateApiKey, rateLimitApiKey(100), async (req: ApiAuthenticatedRequest, res) => {
     try {
       const validatedData = createPaymentSchema.parse(req.body);
-      const result = await paymentService.createPayment(req.apiAuth!.userId, validatedData);
+      const result = await paymentService.createPayment(
+        req.apiAuth!.userId, 
+        validatedData, 
+        req.apiAuth!.apiKey.id // Pass API key ID for gateway assignment
+      );
       
       res.json({
         success: true,

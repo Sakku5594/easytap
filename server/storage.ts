@@ -198,6 +198,35 @@ export class DatabaseStorage implements IStorage {
       .where(eq(apiKeys.id, id));
   }
 
+  async updateApiKeyGatewayAssignment(apiKeyId: string, gatewayIds: string[]): Promise<void> {
+    await db
+      .update(apiKeys)
+      .set({ assignedGatewayIds: JSON.stringify(gatewayIds) })
+      .where(eq(apiKeys.id, apiKeyId));
+  }
+
+  async getAssignedGatewaysForApiKey(apiKeyId: string): Promise<Gateway[]> {
+    const [apiKey] = await db
+      .select()
+      .from(apiKeys)
+      .where(and(eq(apiKeys.id, apiKeyId), eq(apiKeys.status, 'active')));
+    
+    if (!apiKey || !apiKey.assignedGatewayIds) {
+      // If no specific gateways assigned, return all active gateways
+      return await this.getActiveGateways();
+    }
+
+    const assignedIds = JSON.parse(apiKey.assignedGatewayIds as string) as string[];
+    
+    return await db
+      .select()
+      .from(gateways)
+      .where(and(
+        inArray(gateways.id, assignedIds),
+        eq(gateways.status, 'active')
+      ));
+  }
+
   // Transaction operations
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
     const [created] = await db.insert(transactions).values(transaction).returning();

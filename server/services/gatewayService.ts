@@ -67,6 +67,26 @@ export class GatewayService {
     return gateways[randomIndex];
   }
 
+  async selectGatewayForApiKey(apiKeyId: string, type?: string): Promise<Gateway | null> {
+    // Get assigned gateways for this API key
+    const assignedGateways = await storage.getAssignedGatewaysForApiKey(apiKeyId);
+    
+    if (assignedGateways.length === 0) return null;
+
+    // Filter by type if specified
+    let availableGateways = assignedGateways;
+    if (type) {
+      const implementationType = GatewayMapper.toImplementationType(type);
+      availableGateways = assignedGateways.filter(g => g.type === implementationType);
+    }
+
+    if (availableGateways.length === 0) return null;
+
+    // Simple round-robin selection from assigned gateways
+    const randomIndex = Math.floor(Math.random() * availableGateways.length);
+    return availableGateways[randomIndex];
+  }
+
   async processPayment(gateway: Gateway, request: PaymentRequest): Promise<PaymentResponse> {
     try {
       const credentials = this.getDecryptedCredentials(gateway);

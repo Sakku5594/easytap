@@ -64,6 +64,7 @@ export const apiKeys = pgTable("api_keys", {
   keyPrefix: varchar("key_prefix").notNull(), // first 8 chars for display
   environment: varchar("environment").notNull(), // 'production', 'sandbox'
   status: varchar("status").default('active'), // 'active', 'revoked'
+  assignedGatewayIds: jsonb("assigned_gateway_ids"), // array of gateway IDs assigned to this API key
   lastUsedAt: timestamp("last_used_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
