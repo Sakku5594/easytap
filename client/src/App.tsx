@@ -17,6 +17,7 @@ import AdminGateways from "@/pages/AdminGateways";
 import AdminUsers from "@/pages/AdminUsers";
 import Settings from "@/pages/Settings";
 import ApiDocs from "@/pages/ApiDocs";
+import KycWizard from "@/pages/KycWizard";
 import Layout from "@/components/Layout";
 
 function Router() {
@@ -41,6 +42,7 @@ function Router() {
       ) : (
         <Layout>
           <Route path="/" component={Dashboard} />
+          <Route path="/kyc" component={KycWizard} />
           <Route path="/transactions" component={Transactions} />
           <Route path="/api-keys" component={ApiKeys} />
           <Route path="/api-docs" component={ApiDocs} />

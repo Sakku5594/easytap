@@ -92,6 +92,92 @@ const forgotPasswordSchema = z.object({
   email: z.string().email(),
 });
 
+// Validation patterns for Indian compliance
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][Z][0-9A-Z]$/;
+const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const PINCODE_REGEX = /^[0-9]{6}$/;
+const AADHAAR_REGEX = /^[0-9]{12}$/;
+
+// KYC validation schemas with Indian compliance
+const createKycSchema = z.object({
+  businessType: z.enum(['individual', 'sole_prop', 'pvt_ltd', 'llp']),
+  businessName: z.string().optional(),
+  legalName: z.string().min(1, "Legal name is required"),
+  pan: z.string().regex(PAN_REGEX, "Invalid PAN format (e.g., ABCDE1234F)"),
+  gstin: z.string().regex(GSTIN_REGEX, "Invalid GSTIN format").optional(),
+  udyamNo: z.string().optional(),
+  cin: z.string().optional(),
+  aadhaar: z.string().regex(AADHAAR_REGEX, "Invalid Aadhaar number").optional(),
+  website: z.string().url().optional(),
+  businessCategory: z.string().min(1, "Business category/MCC is required"),
+  businessDescription: z.string().optional(),
+  
+  // Business metrics for gateway compliance
+  expectedMonthlyVolume: z.number().positive("Expected monthly volume is required"),
+  averageTicketSize: z.number().positive("Average ticket size is required"),
+  refundPolicy: z.string().url("Valid refund policy URL is required"),
+  privacyPolicy: z.string().url("Valid privacy policy URL is required"),
+  termsConditions: z.string().url("Valid terms & conditions URL is required"),
+  
+  address: z.object({
+    line1: z.string().min(1, "Address line 1 is required"),
+    line2: z.string().optional(),
+    city: z.string().min(1, "City is required"),
+    state: z.string().min(1, "State is required"),
+    pincode: z.string().regex(PINCODE_REGEX, "Invalid pincode format"),
+    country: z.string().default('India'),
+  }),
+  contactEmail: z.string().email("Valid email is required"),
+  contactPhone: z.string().regex(/^[0-9]{10}$/, "Phone number must be 10 digits"),
+  signatory: z.object({
+    name: z.string().min(1, "Signatory name is required"),
+    dob: z.string().min(1, "Date of birth is required"),
+    pan: z.string().regex(PAN_REGEX, "Invalid PAN format"),
+    aadhaar: z.string().regex(AADHAAR_REGEX, "Invalid Aadhaar number").optional(),
+    designation: z.string().min(1, "Designation is required"),
+  }),
+  bankDetails: z.object({
+    accountHolder: z.string().min(1, "Account holder name is required"),
+    accountNumber: z.string().min(9).max(18, "Invalid account number length"),
+    ifsc: z.string().regex(IFSC_REGEX, "Invalid IFSC code format"),
+    bankName: z.string().min(1, "Bank name is required"),
+    accountType: z.enum(['savings', 'current']),
+  }),
+  documents: z.object({
+    pan: z.string().min(1, "PAN document is required"),
+    aadhaar: z.string().optional(),
+    gst: z.string().optional(),
+    addressProof: z.string().min(1, "Address proof is required"),
+    bankProof: z.string().min(1, "Bank proof is required"),
+    incorporation: z.string().optional(),
+    websiteScreenshots: z.string().optional(),
+  }),
+}).refine((data) => {
+  // Business name is required for non-individual businesses
+  if (data.businessType !== 'individual' && !data.businessName) {
+    return false;
+  }
+  // GSTIN is required for GST registered businesses
+  if (data.businessType === 'pvt_ltd' || data.businessType === 'llp') {
+    return data.gstin && data.gstin.length > 0;
+  }
+  // Aadhaar is required for individuals and sole proprietors
+  if (data.businessType === 'individual' || data.businessType === 'sole_prop') {
+    return data.aadhaar && data.aadhaar.length > 0;
+  }
+  return true;
+}, {
+  message: "Please provide required documents based on business type",
+  path: ["businessType"],
+});
+
+const reviewKycSchema = z.object({
+  status: z.enum(['approved', 'rejected']),
+  rejectionReason: z.string().optional(),
+  allowedGatewayTypes: z.array(z.string()).optional(),
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
@@ -627,6 +713,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Default settlement detail update error:', error);
       res.status(500).json({ message: 'Failed to update default settlement detail' });
+    }
+  });
+
+  // KYC Routes
+  app.get('/api/kyc', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const kycApplication = await storage.getKycByUserId(userId);
+      
+      if (!kycApplication) {
+        return res.status(404).json({ message: 'No KYC application found' });
+      }
+
+      // Mask sensitive data for security
+      const maskedKyc = {
+        ...kycApplication,
+        bankDetails: kycApplication.bankDetails ? {
+          ...kycApplication.bankDetails,
+          accountNumber: `****${(kycApplication.bankDetails as any).accountLast4 || ''}`,
+        } : null,
+      };
+      
+      res.json(maskedKyc);
+    } catch (error) {
+      console.error('KYC fetch error:', error);
+      res.status(500).json({ message: 'Failed to fetch KYC application' });
+    }
+  });
+
+  app.post('/api/kyc', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = createKycSchema.parse(req.body);
+      
+      // Check if user already has a KYC application
+      const existingKyc = await storage.getKycByUserId(userId);
+      if (existingKyc) {
+        return res.status(400).json({ message: 'KYC application already exists for this user' });
+      }
+
+      // Encrypt sensitive bank account data
+      const { accountNumber, ...bankDetailsWithoutAccount } = validatedData.bankDetails;
+      const encryptedBankDetails = {
+        ...bankDetailsWithoutAccount,
+        accountNumberEncrypted: crypto.createHash('sha256').update(accountNumber).digest('hex'),
+        accountLast4: accountNumber.slice(-4),
+      };
+
+      const kycApplication = await storage.createKyc(userId, {
+        ...validatedData,
+        // Convert number fields to strings for database storage
+        expectedMonthlyVolume: validatedData.expectedMonthlyVolume.toString(),
+        averageTicketSize: validatedData.averageTicketSize.toString(),
+        bankDetails: encryptedBankDetails,
+      });
+
+      // Update user status to pending KYC review
+      await storage.updateUserStatusAfterKycReview(userId, 'pending');
+
+      res.json(kycApplication);
+    } catch (error) {
+      console.error('KYC creation error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Failed to create KYC application' 
+      });
+    }
+  });
+
+  // Admin KYC Routes
+  app.get('/api/admin/kyc', isAuthenticated, requireAdminRoleSession, async (req, res) => {
+    try {
+      const status = req.query.status as string;
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      const kycApplications = await storage.listKyc({ status, limit });
+      res.json(kycApplications);
+    } catch (error) {
+      console.error('Admin KYC list error:', error);
+      res.status(500).json({ message: 'Failed to fetch KYC applications' });
+    }
+  });
+
+  app.patch('/api/admin/kyc/:id', isAuthenticated, requireAdminRoleSession, async (req: any, res) => {
+    try {
+      const validatedData = reviewKycSchema.parse(req.body);
+      const adminId = req.user.claims.sub;
+      
+      const kycApplication = await storage.reviewKyc(req.params.id, validatedData, adminId);
+      
+      // Update user status based on KYC approval
+      if (validatedData.status === 'approved') {
+        await storage.updateUserStatusAfterKycReview(kycApplication.userId, 'active');
+      } else if (validatedData.status === 'rejected') {
+        await storage.updateUserStatusAfterKycReview(kycApplication.userId, 'pending');
+      }
+      
+      res.json(kycApplication);
+    } catch (error) {
+      console.error('KYC review error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Failed to review KYC application' 
+      });
     }
   });
 

@@ -167,9 +167,17 @@ export const kycApplications = pgTable("kyc_applications", {
   gstin: varchar("gstin"), // optional for some business types
   udyamNo: varchar("udyam_no"), // MSME registration
   cin: varchar("cin"), // for companies
+  aadhaar: varchar("aadhaar"), // required for individuals/sole prop
   website: varchar("website"),
   businessCategory: varchar("business_category").notNull(), // MCC code
   businessDescription: text("business_description"),
+  
+  // Business Metrics for Gateway Compliance
+  expectedMonthlyVolume: decimal("expected_monthly_volume", { precision: 15, scale: 2 }),
+  averageTicketSize: decimal("average_ticket_size", { precision: 15, scale: 2 }),
+  refundPolicy: varchar("refund_policy"),
+  privacyPolicy: varchar("privacy_policy"),
+  termsConditions: varchar("terms_conditions"),
   
   // Address Information
   address: jsonb("address").notNull(), // {line1, line2, city, state, pincode, country}
@@ -179,13 +187,13 @@ export const kycApplications = pgTable("kyc_applications", {
   contactPhone: varchar("contact_phone").notNull(),
   
   // Signatory Information (for business accounts)
-  signatory: jsonb("signatory").notNull(), // {name, dob, pan, designation}
+  signatory: jsonb("signatory").notNull(), // {name, dob, pan, aadhaar?, designation}
   
   // Bank Account Information
   bankDetails: jsonb("bank_details").notNull(), // {accountHolder, accountNumberEncrypted, accountLast4, ifsc, bankName, accountType}
   
   // Document References
-  documents: jsonb("documents").notNull(), // {pan: fileRef, gst: fileRef?, addressProof: fileRef, bankProof: fileRef, incorporation: fileRef?}
+  documents: jsonb("documents").notNull(), // {pan: fileRef, aadhaar?: fileRef, gst?: fileRef, addressProof: fileRef, bankProof: fileRef, incorporation?: fileRef, websiteScreenshots?: fileRef}
   
   // Application Status
   status: varchar("status").default('pending'), // 'pending', 'approved', 'rejected'
@@ -328,6 +336,7 @@ export const insertCommissionConfigSchema = createInsertSchema(commissionConfigs
 
 export const insertKycApplicationSchema = createInsertSchema(kycApplications).omit({
   id: true,
+  userId: true,
   reviewerId: true,
   reviewedAt: true,
   rejectionReason: true,
