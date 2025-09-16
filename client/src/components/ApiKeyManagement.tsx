@@ -312,19 +312,10 @@ export default function ApiKeyManagement() {
                     >
                       <Copy className="h-4 w-4" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => revokeApiKeyMutation.mutate(apiKey.id)}
-                      disabled={revokeApiKeyMutation.isPending || apiKey.status === 'revoked'}
-                      data-testid={`revoke-api-key-${apiKey.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
                 <div className="bg-secondary p-3 rounded font-mono text-sm text-foreground mb-2">
-                  {showKey[apiKey.id] ? apiKey.keyPrefix : apiKey.keyPrefix}
+                  {showKey[apiKey.id] ? apiKey.keyPrefix : apiKey.keyPrefix.replace(/./g, '•').slice(0, -3) + '...'}
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>Created: {formatDistanceToNow(new Date(apiKey.createdAt), { addSuffix: true })}</span>
