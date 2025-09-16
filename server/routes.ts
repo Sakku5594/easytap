@@ -1292,7 +1292,7 @@ async function initializeDemoUsers() {
 
     if (!demoAdmin) {
       console.log('Creating demo admin...');
-      const hashedPassword = await bcrypt.hash('admindemo', 10);
+      const hashedPassword = await bcrypt.hash('Sakku@5594', 10);
       await storage.createUserWithPassword({
         username: 'admindemo',
         email: 'admindemo@demo.com',
@@ -1302,6 +1302,31 @@ async function initializeDemoUsers() {
         lastName: 'Admin',
       });
       console.log('Demo admin created successfully');
+    }
+
+    // Create additional demo users
+    const additionalDemoUsers = [
+      { username: 'user1demo', password: 'pass1@123', email: 'user1demo@demo.com', firstName: 'User1', lastName: 'Demo' },
+      { username: 'user2demo', password: 'pass2@123', email: 'user2demo@demo.com', firstName: 'User2', lastName: 'Demo' },
+      { username: 'user3demo', password: 'pass3@123', email: 'user3demo@demo.com', firstName: 'User3', lastName: 'Demo' },
+      { username: 'user4demo', password: 'pass4@123', email: 'user4demo@demo.com', firstName: 'User4', lastName: 'Demo' }
+    ];
+
+    for (const userData of additionalDemoUsers) {
+      const existingUser = await storage.getUserByUsername(userData.username);
+      if (!existingUser) {
+        console.log(`Creating ${userData.username}...`);
+        const hashedPassword = await bcrypt.hash(userData.password, 10);
+        await storage.createUserWithPassword({
+          username: userData.username,
+          email: userData.email,
+          passwordHash: hashedPassword,
+          role: 'user',
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+        });
+        console.log(`${userData.username} created successfully`);
+      }
     }
   } catch (error) {
     console.error('Error initializing demo users:', error);
