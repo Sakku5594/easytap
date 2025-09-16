@@ -1273,15 +1273,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 async function initializeDemoUsers() {
   try {
     // Check if demo users already exist
-    const demoUser = await storage.getUserByUsername('userdemo');
+    const demoUser = await storage.getUserByUsername('Easetap2025');
     const demoAdmin = await storage.getUserByUsername('admindemo');
 
     if (!demoUser) {
       console.log('Creating demo user...');
-      const hashedPassword = await bcrypt.hash('userdemo', 10);
+      const hashedPassword = await bcrypt.hash('Magic@0077', 10);
       await storage.createUserWithPassword({
-        username: 'userdemo',
-        email: 'userdemo@demo.com',
+        username: 'Easetap2025',
+        email: 'easetap2025@demo.com',
         passwordHash: hashedPassword,
         role: 'user',
         firstName: 'Demo',
