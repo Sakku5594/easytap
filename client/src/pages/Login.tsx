@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { CreditCard, Shield, Fingerprint, Lock, ArrowRight, CheckCircle, Mail, Eye, EyeOff } from "lucide-react";
+import { CreditCard, Shield, Fingerprint, Lock, ArrowRight, CheckCircle, User, Eye, EyeOff } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,7 +13,7 @@ interface LoginPageProps {
 }
 
 const loginSchema = z.object({
-  username: z.string().min(1, "Email is required"),
+  username: z.string().min(1, "Username or mobile number is required"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -47,7 +47,7 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
     onError: (error: any) => {
       toast({
         title: "Login failed",
-        description: error.message || "Invalid email or password",
+        description: error.message || "Invalid username or password",
         variant: "destructive",
       });
     },
@@ -162,17 +162,17 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
             {/* Email Field */}
             <div>
               <label htmlFor="username" className="block text-sm font-medium text-white mb-2">
-                Email Address
+                Username or Mobile Number
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-300" />
+                  <User className="h-5 w-5 text-gray-300" />
                 </div>
                 <input
                   {...form.register("username")}
-                  type="email"
+                  type="text"
                   id="username"
-                  placeholder="Enter your email"
+                  placeholder="Enter username or mobile number"
                   className="w-full pl-10 pr-4 py-3 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
                   style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.1)',
