@@ -26,6 +26,7 @@ const updateUserSchema = z.object({
 interface User {
   id: string;
   email: string;
+  username?: string;
   firstName?: string;
   lastName?: string;
   profileImageUrl?: string;
@@ -411,15 +412,16 @@ export default function AdminUsers() {
                               />
                             ) : (
                               <span className="text-sm font-medium">
-                                {(user.firstName?.[0] || user.email[0]).toUpperCase()}
+                                {(user.username?.[0] || user.firstName?.[0] || user.email[0]).toUpperCase()}
                               </span>
                             )}
                           </div>
                           <div>
                             <p className="font-medium text-foreground">
-                              {user.firstName && user.lastName 
+                              {user.username || 
+                               (user.firstName && user.lastName 
                                 ? `${user.firstName} ${user.lastName}`
-                                : user.email.split('@')[0]
+                                : user.email.split('@')[0])
                               }
                             </p>
                             <p className="text-xs text-muted-foreground">

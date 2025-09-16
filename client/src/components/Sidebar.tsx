@@ -98,9 +98,10 @@ export default function Sidebar() {
               </div>
               <div className="ml-3 flex-1 min-w-0 text-left">
                 <p className="text-sm font-medium text-foreground truncate" data-testid="user-name">
-                  {user?.firstName || user?.lastName 
+                  {user?.username || 
+                   (user?.firstName || user?.lastName 
                     ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
-                    : user?.email?.split('@')[0] || 'User'
+                    : user?.email?.split('@')[0] || 'User')
                   }
                 </p>
                 <p className="text-xs text-muted-foreground truncate" data-testid="user-email">

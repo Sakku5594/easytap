@@ -12,7 +12,7 @@ export default function Dashboard() {
       {/* Welcome Message */}
       <div>
         <h1 className="text-2xl font-bold text-foreground" data-testid="dashboard-welcome">
-          Welcome back, {user?.firstName || user?.email?.split('@')[0] || 'User'}
+          Welcome back, {user?.username || user?.firstName || user?.email?.split('@')[0] || 'User'}
         </h1>
         <p className="text-muted-foreground">
           Here's what's happening with your payment gateway today.
