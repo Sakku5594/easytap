@@ -1,14 +1,60 @@
-import { CreditCard, Shield, Fingerprint, Lock, ArrowRight, CheckCircle } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation } from "@tanstack/react-query";
+import { CreditCard, Shield, Fingerprint, Lock, ArrowRight, CheckCircle, Mail, Eye, EyeOff } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface LoginPageProps {
   onShowSignup: () => void;
   onShowForgotPassword: () => void;
 }
 
+const loginSchema = z.object({
+  username: z.string().min(1, "Email is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+type LoginFormData = z.infer<typeof loginSchema>;
+
 export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginPageProps) {
-  const handleOAuthLogin = () => {
-    // Redirect to the OIDC login endpoint
-    window.location.href = '/api/login';
+  const [showPassword, setShowPassword] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+    },
+  });
+
+  const loginMutation = useMutation({
+    mutationFn: async (data: LoginFormData) => {
+      const response = await apiRequest("POST", "/api/auth/login", data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Login successful!",
+        description: `Welcome ${data.user.firstName} ${data.user.lastName}`,
+      });
+      // Redirect to dashboard
+      window.location.href = "/";
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Login failed",
+        description: error.message || "Invalid email or password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: LoginFormData) => {
+    loginMutation.mutate(data);
   };
 
   return (
@@ -37,7 +83,7 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
           <div>
             <div className="flex items-center gap-3 text-xl lg:text-2xl font-semibold mb-8 lg:mb-12">
               <CreditCard className="h-6 w-6 lg:h-8 lg:w-8 text-teal-300" />
-              <span>EasyTap</span>
+              <span>EaseTap</span>
             </div>
             
             <div className="mb-8">
@@ -110,55 +156,117 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
         {/* Right Panel - Login Options */}
         <div className="flex-1 p-8 lg:p-16 flex flex-col justify-center bg-transparent">
           <h2 className="text-2xl lg:text-3xl font-bold text-white mb-2">Sign In</h2>
-          <p className="text-gray-300 mb-6 lg:mb-8">Access your account securely with OAuth</p>
+          <p className="text-gray-300 mb-6 lg:mb-8">Enter your credentials to access your account</p>
           
-          <div className="space-y-4 lg:space-y-6">
-            {/* OAuth Login Button */}
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 lg:space-y-6">
+            {/* Email Field */}
+            <div>
+              <label htmlFor="username" className="block text-sm font-medium text-white mb-2">
+                Email Address
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Mail className="h-5 w-5 text-gray-300" />
+                </div>
+                <input
+                  {...form.register("username")}
+                  type="email"
+                  id="username"
+                  placeholder="Enter your email"
+                  className="w-full pl-10 pr-4 py-3 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                  }}
+                  data-testid="email-input"
+                />
+              </div>
+              {form.formState.errors.username && (
+                <p className="mt-1 text-sm text-red-400">{form.formState.errors.username.message}</p>
+              )}
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-white mb-2">
+                Password
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-gray-300" />
+                </div>
+                <input
+                  {...form.register("password")}
+                  type={showPassword ? "text" : "password"}
+                  id="password"
+                  placeholder="Enter your password"
+                  className="w-full pl-10 pr-12 py-3 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                  }}
+                  data-testid="password-input"
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5 text-gray-300 hover:text-white" />
+                  ) : (
+                    <Eye className="h-5 w-5 text-gray-300 hover:text-white" />
+                  )}
+                </button>
+              </div>
+              {form.formState.errors.password && (
+                <p className="mt-1 text-sm text-red-400">{form.formState.errors.password.message}</p>
+              )}
+            </div>
+
+            {/* Login Button */}
             <button
-              onClick={handleOAuthLogin}
+              type="submit"
+              disabled={loginMutation.isPending}
               className="w-full flex items-center justify-center gap-3 py-4 px-4 rounded-lg text-white font-semibold hover:transform hover:-translate-y-0.5 transition-all duration-200"
               style={{
-                background: 'linear-gradient(to right, #6366f1, #8b5cf6)',
-                boxShadow: '0 10px 15px -3px rgba(99, 102, 241, 0.3), 0 4px 6px -2px rgba(99, 102, 241, 0.2)'
+                background: 'linear-gradient(135deg, #14a085, #2dd4bf)',
+                boxShadow: '0 10px 15px -3px rgba(20, 160, 133, 0.3), 0 4px 6px -2px rgba(20, 160, 133, 0.2)'
               }}
               data-testid="login-submit-button"
             >
-              <Shield className="h-5 w-5" />
-              Sign In with Replit
-              <ArrowRight className="h-5 w-5" />
+              {loginMutation.isPending ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              ) : (
+                <>
+                  <Shield className="h-5 w-5" />
+                  Sign In
+                  <ArrowRight className="h-5 w-5" />
+                </>
+              )}
             </button>
-            
-            {/* Demo User Note */}
-            <div className="p-4 rounded-lg border border-white/20 bg-white/5">
-              <h3 className="text-sm font-semibold text-white mb-2">Secure Access</h3>
-              <p className="text-xs text-gray-300">
-                This application uses secure OAuth authentication. Click "Sign In with Replit" to access your account safely through encrypted authentication.
-              </p>
-            </div>
+          </form>
 
-            {/* Additional Options */}
-            <div className="text-center">
-              <p className="text-xs text-gray-400 mb-4">
-                By signing in, you agree to our secure authentication practices
-              </p>
-              
-              {/* Alternative Actions */}
-              <div className="flex justify-center space-x-6 text-sm">
-                <button
-                  onClick={onShowForgotPassword}
-                  className="text-indigo-400 hover:text-indigo-300 hover:underline"
-                  data-testid="forgot-password-link"
-                >
-                  Need Help?
-                </button>
-                <button
-                  onClick={onShowSignup}
-                  className="text-indigo-400 hover:text-indigo-300 hover:underline"
-                  data-testid="create-account-link"
-                >
-                  New User?
-                </button>
-              </div>
+          {/* Additional Options */}
+          <div className="text-center mt-6">
+            <p className="text-xs text-gray-400 mb-4">
+              By signing in, you agree to our secure authentication practices
+            </p>
+            
+            {/* Alternative Actions */}
+            <div className="flex justify-center space-x-6 text-sm">
+              <button
+                onClick={onShowForgotPassword}
+                className="text-teal-400 hover:text-teal-300 hover:underline"
+                data-testid="forgot-password-link"
+              >
+                Need Help?
+              </button>
+              <button
+                onClick={onShowSignup}
+                className="text-teal-400 hover:text-teal-300 hover:underline"
+                data-testid="create-account-link"
+              >
+                New User?
+              </button>
             </div>
           </div>
         </div>

@@ -59,7 +59,7 @@ export default function Landing() {
             <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mr-4">
               <CreditCard className="h-6 w-6 text-primary-foreground" />
             </div>
-            <h1 className="text-4xl font-bold text-foreground">EasyTap</h1>
+            <h1 className="text-4xl font-bold text-foreground">EaseTap</h1>
           </div>
           <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6">
             Unified Payment Gateway
@@ -80,15 +80,6 @@ export default function Landing() {
               >
                 <LogIn className="mr-2 h-5 w-5" />
                 Demo Login
-              </Button>
-              <Button 
-                size="lg" 
-                variant="outline"
-                className="text-lg px-8 py-3"
-                onClick={() => window.location.href = '/api/login'}
-                data-testid="oauth-login-button"
-              >
-                Continue with Replit Auth
               </Button>
             </div>
           ) : (
@@ -157,15 +148,6 @@ export default function Landing() {
                     </div>
                   </form>
                 </Form>
-                <div className="mt-4 text-center">
-                  <Button 
-                    variant="link" 
-                    onClick={() => window.location.href = '/api/login'}
-                    data-testid="oauth-link"
-                  >
-                    or continue with Replit Auth
-                  </Button>
-                </div>
               </CardContent>
             </Card>
           )}
@@ -292,7 +274,7 @@ export default function Landing() {
             Ready to streamline your payments?
           </h3>
           <p className="text-muted-foreground mb-6">
-            Join thousands of businesses using EasyTap for their payment processing needs.
+            Join thousands of businesses using EaseTap for their payment processing needs.
           </p>
           {!showLogin ? (
             <div className="space-x-4">

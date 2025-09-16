@@ -304,7 +304,7 @@ export default function ApiDocs() {
           API Documentation
         </h1>
         <p className="text-muted-foreground mt-2">
-          Complete guide to integrate EasyTap's payment processing APIs into your application
+          Complete guide to integrate EaseTap's payment processing APIs into your application
         </p>
       </div>
 
@@ -330,9 +330,9 @@ export default function ApiDocs() {
         <TabsContent value="overview" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Welcome to EasyTap API</CardTitle>
+              <CardTitle>Welcome to EaseTap API</CardTitle>
               <CardDescription>
-                EasyTap is a unified payment gateway aggregator that provides a single API interface 
+                EaseTap is a unified payment gateway aggregator that provides a single API interface 
                 for integrating multiple premium payment gateways.
               </CardDescription>
             </CardHeader>
@@ -390,7 +390,7 @@ export default function ApiDocs() {
                 API Authentication
               </CardTitle>
               <CardDescription>
-                EasyTap uses API keys to authenticate requests. Include your API key in the Authorization header.
+                EaseTap uses API keys to authenticate requests. Include your API key in the Authorization header.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

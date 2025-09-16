@@ -101,11 +101,11 @@ export default function SignupPage({ onShowLogin }: SignupPageProps) {
           <div>
             <div className="flex items-center gap-3 text-2xl font-semibold mb-12">
               <CreditCard className="h-8 w-8 text-purple-400" />
-              <span>EasyTap</span>
+              <span>EaseTap</span>
             </div>
             
             <div className="mb-8">
-              <h1 className="text-5xl font-bold mb-2">Join EasyTap</h1>
+              <h1 className="text-5xl font-bold mb-2">Join EaseTap</h1>
               <p className="text-lg text-gray-300 mb-8">Start your journey with our secure payment platform</p>
               
               {/* Features */}
@@ -174,7 +174,7 @@ export default function SignupPage({ onShowLogin }: SignupPageProps) {
         {/* Right Panel - Signup Form */}
         <div className="flex-1 p-12 flex flex-col justify-center bg-transparent">
           <h2 className="text-3xl font-bold text-white mb-2">Create Account</h2>
-          <p className="text-gray-300 mb-6">Join thousands of businesses using EasyTap</p>
+          <p className="text-gray-300 mb-6">Join thousands of businesses using EaseTap</p>
           
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
             {/* Name Fields */}
