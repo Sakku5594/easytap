@@ -28,7 +28,7 @@ const navigation = [
 ];
 
 const adminNavigation = [
-  { name: "Dashboard", href: "/admin/dashboard", icon: Home },
+  { name: "Dashboard", href: "/", icon: Home },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "KYC Management", href: "/admin/kyc", icon: FileCheck },
   { name: "Settlement Accounts", href: "/admin/settlements", icon: Building },
