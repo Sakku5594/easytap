@@ -201,7 +201,7 @@ export class DatabaseStorage implements IStorage {
   async updateApiKeyGatewayAssignment(apiKeyId: string, gatewayIds: string[]): Promise<void> {
     await db
       .update(apiKeys)
-      .set({ assignedGatewayIds: JSON.stringify(gatewayIds) })
+      .set({ assignedGatewayIds: gatewayIds }) // Store array directly for jsonb column
       .where(eq(apiKeys.id, apiKeyId));
   }
 
@@ -211,12 +211,12 @@ export class DatabaseStorage implements IStorage {
       .from(apiKeys)
       .where(and(eq(apiKeys.id, apiKeyId), eq(apiKeys.status, 'active')));
     
-    if (!apiKey || !apiKey.assignedGatewayIds) {
+    if (!apiKey || !apiKey.assignedGatewayIds || !Array.isArray(apiKey.assignedGatewayIds) || apiKey.assignedGatewayIds.length === 0) {
       // If no specific gateways assigned, return all active gateways
       return await this.getActiveGateways();
     }
 
-    const assignedIds = JSON.parse(apiKey.assignedGatewayIds as string) as string[];
+    const assignedIds = apiKey.assignedGatewayIds as string[];
     
     return await db
       .select()
