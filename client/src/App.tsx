@@ -67,13 +67,7 @@ function Router() {
         // Redirect to KYC wizard if KYC is needed
         <Layout>
           <Route path="/kyc" component={KycWizard} />
-          <Route path="*">
-            {() => {
-              // Redirect any other route to KYC
-              window.location.href = '/kyc';
-              return null;
-            }}
-          </Route>
+          <Route path="*" component={KycWizard} />
         </Layout>
       ) : kycInReview ? (
         // Show pending status page if KYC is under review
@@ -119,12 +113,7 @@ function Router() {
       ) : (
         // Fallback: redirect to KYC
         <Layout>
-          <Route path="*">
-            {() => {
-              window.location.href = '/kyc';
-              return null;
-            }}
-          </Route>
+          <Route path="*" component={KycWizard} />
         </Layout>
       )}
       <Route component={NotFound} />

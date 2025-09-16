@@ -5,7 +5,6 @@ export function useKycStatus() {
   const { data: kycApplication, isLoading, error } = useQuery<KycApplication>({
     queryKey: ["/api/kyc"],
     retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // If error is 404, it means no KYC application exists
