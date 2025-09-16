@@ -155,53 +155,53 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
         
         {/* Right Panel - Login Options */}
         <div className="flex-1 p-8 lg:p-16 flex flex-col justify-center bg-transparent">
-          <h2 className="text-2xl lg:text-3xl font-bold text-white mb-2">Sign In</h2>
-          <p className="text-gray-300 mb-6 lg:mb-8">Enter your credentials to access your account</p>
+          <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Sign In</h2>
+          <p className="text-gray-700 mb-6 lg:mb-8">Enter your credentials to access your account</p>
           
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 lg:space-y-6">
             {/* Email Field */}
             <div>
-              <label htmlFor="username" className="block text-sm font-medium text-white mb-2">
+              <label htmlFor="username" className="block text-sm font-medium text-gray-900 mb-2">
                 Username or Mobile Number
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-300" />
+                  <User className="h-5 w-5 text-gray-600" />
                 </div>
                 <input
                   {...form.register("username")}
                   type="text"
                   id="username"
                   placeholder="Enter username or mobile number"
-                  className="w-full pl-10 pr-4 py-3 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
                   }}
                   data-testid="email-input"
                 />
               </div>
               {form.formState.errors.username && (
-                <p className="mt-1 text-sm text-red-400">{form.formState.errors.username.message}</p>
+                <p className="mt-1 text-sm text-red-600">{form.formState.errors.username.message}</p>
               )}
             </div>
 
             {/* Password Field */}
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-white mb-2">
+              <label htmlFor="password" className="block text-sm font-medium text-gray-900 mb-2">
                 Password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-300" />
+                  <Lock className="h-5 w-5 text-gray-600" />
                 </div>
                 <input
                   {...form.register("password")}
                   type={showPassword ? "text" : "password"}
                   id="password"
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-12 py-3 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
+                  className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:border-teal-400 focus:ring-3 focus:ring-teal-400/30 transition-all"
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
                   }}
                   data-testid="password-input"
                 />
@@ -211,14 +211,14 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-300 hover:text-white" />
+                    <EyeOff className="h-5 w-5 text-gray-600 hover:text-gray-900" />
                   ) : (
-                    <Eye className="h-5 w-5 text-gray-300 hover:text-white" />
+                    <Eye className="h-5 w-5 text-gray-600 hover:text-gray-900" />
                   )}
                 </button>
               </div>
               {form.formState.errors.password && (
-                <p className="mt-1 text-sm text-red-400">{form.formState.errors.password.message}</p>
+                <p className="mt-1 text-sm text-red-600">{form.formState.errors.password.message}</p>
               )}
             </div>
 
@@ -247,7 +247,7 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
 
           {/* Additional Options */}
           <div className="text-center mt-6">
-            <p className="text-xs text-gray-400 mb-4">
+            <p className="text-xs text-gray-700 mb-4">
               By signing in, you agree to our secure authentication practices
             </p>
             
