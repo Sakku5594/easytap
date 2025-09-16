@@ -1,5 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, requireAdminRoleSession } from "./replitAuth";
 import { authenticateApiKey, rateLimitApiKey, ApiAuthenticatedRequest } from "./middleware/apiAuth";
@@ -815,6 +818,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(400).json({ 
         message: error instanceof Error ? error.message : 'Failed to review KYC application' 
       });
+    }
+  });
+
+  // File upload configuration for KYC documents
+  const uploadDir = path.join(process.cwd(), 'uploads', 'kyc-documents');
+  
+  // Ensure upload directory exists
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  // Configure multer for secure file uploads
+  const uploadStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, uploadDir);
+    },
+    filename: (req: any, file, cb) => {
+      // Create secure filename with user ID, timestamp, and original extension
+      const userId = req.user?.claims?.sub || 'anonymous';
+      const timestamp = Date.now();
+      const randomString = crypto.randomBytes(8).toString('hex');
+      const extension = path.extname(file.originalname).toLowerCase();
+      const filename = `${userId}_${timestamp}_${randomString}${extension}`;
+      cb(null, filename);
+    }
+  });
+
+  // File filter for security
+  const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    // Allowed file types for KYC documents
+    const allowedTypes = [
+      'image/jpeg',
+      'image/jpg', 
+      'image/png',
+      'image/webp',
+      'application/pdf'
+    ];
+    
+    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
+    const extension = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedTypes.includes(file.mimetype) && allowedExtensions.includes(extension)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, WebP and PDF files are allowed.'));
+    }
+  };
+
+  const upload = multer({ 
+    storage: uploadStorage,
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB limit
+      files: 1, // Single file upload
+    },
+    fileFilter: fileFilter
+  });
+
+  // Document upload endpoint
+  app.post('/api/kyc/upload', isAuthenticated, upload.single('document'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No file uploaded' });
+      }
+
+      const { documentType } = req.body;
+      
+      // Validate document type
+      const allowedDocTypes = ['pan', 'aadhaar', 'gst', 'addressProof', 'bankProof', 'incorporation', 'websiteScreenshots'];
+      if (!documentType || !allowedDocTypes.includes(documentType)) {
+        // Clean up uploaded file if validation fails
+        fs.unlinkSync(req.file.path);
+        return res.status(400).json({ 
+          message: 'Invalid document type. Allowed types: ' + allowedDocTypes.join(', ')
+        });
+      }
+
+      // Return file information
+      const fileInfo = {
+        filename: req.file.filename,
+        originalName: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+        documentType: documentType,
+        uploadedAt: new Date().toISOString(),
+        url: `/api/kyc/documents/${req.file.filename}` // For downloading later
+      };
+
+      res.json({
+        message: 'File uploaded successfully',
+        file: fileInfo
+      });
+
+    } catch (error) {
+      // Clean up file if there was an error
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
+      console.error('File upload error:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : 'Failed to upload file' 
+      });
+    }
+  });
+
+  // Document download endpoint for authorized users
+  app.get('/api/kyc/documents/:filename', isAuthenticated, async (req: any, res) => {
+    try {
+      const { filename } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Security check: only allow users to download their own files or admins
+      const isAdmin = req.user.role === 'admin';
+      const isOwnFile = filename.startsWith(userId);
+      
+      if (!isAdmin && !isOwnFile) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+
+      const filePath = path.join(uploadDir, filename);
+      
+      // Check if file exists
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: 'File not found' });
+      }
+
+      // Send file with proper headers
+      res.sendFile(filePath);
+      
+    } catch (error) {
+      console.error('File download error:', error);
+      res.status(500).json({ message: 'Failed to download file' });
     }
   });
 
