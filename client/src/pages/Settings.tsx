@@ -20,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
+  username: z.string().min(3, "Username must be at least 3 characters").optional(),
   email: z.string().email("Valid email is required"),
 });
 
@@ -61,6 +62,7 @@ export default function Settings() {
     defaultValues: {
       firstName: user?.firstName || "",
       lastName: user?.lastName || "",
+      username: user?.username || "",
       email: user?.email || "",
     },
   });
@@ -370,6 +372,23 @@ export default function Settings() {
                         )}
                       />
                     </div>
+
+                    <FormField
+                      control={profileForm.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter username" {...field} data-testid="username-input" />
+                          </FormControl>
+                          <FormMessage />
+                          <p className="text-xs text-muted-foreground">
+                            Used for demo login access
+                          </p>
+                        </FormItem>
+                      )}
+                    />
 
                     <FormField
                       control={profileForm.control}

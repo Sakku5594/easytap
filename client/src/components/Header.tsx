@@ -17,7 +17,7 @@ export default function Header() {
               <Menu className="h-5 w-5" />
             </Button>
             <h2 className="text-xl font-semibold text-foreground" data-testid="page-title">
-              Dashboard
+              PayFlow
             </h2>
           </div>
           
@@ -29,12 +29,6 @@ export default function Header() {
               data-testid="notifications-button"
             >
               <Bell className="h-5 w-5" />
-              <Badge 
-                variant="destructive" 
-                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
-              >
-                3
-              </Badge>
             </Button>
             
           </div>
