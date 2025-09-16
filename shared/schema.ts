@@ -31,6 +31,7 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
   username: varchar("username").unique(), // for demo login
+  mobile: varchar("mobile").unique(), // for mobile-based authentication
   passwordHash: text("password_hash"), // for demo login
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
