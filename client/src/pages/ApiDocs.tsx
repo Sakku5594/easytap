@@ -304,7 +304,7 @@ export default function ApiDocs() {
           API Documentation
         </h1>
         <p className="text-muted-foreground mt-2">
-          Complete guide to integrate PayFlow's payment processing APIs into your application
+          Complete guide to integrate PayTap's payment processing APIs into your application
         </p>
       </div>
 
@@ -330,9 +330,9 @@ export default function ApiDocs() {
         <TabsContent value="overview" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Welcome to PayFlow API</CardTitle>
+              <CardTitle>Welcome to PayTap API</CardTitle>
               <CardDescription>
-                PayFlow is a unified payment gateway aggregator that provides a single API interface 
+                PayTap is a unified payment gateway aggregator that provides a single API interface 
                 for integrating multiple premium payment gateways.
               </CardDescription>
             </CardHeader>
@@ -390,7 +390,7 @@ export default function ApiDocs() {
                 API Authentication
               </CardTitle>
               <CardDescription>
-                PayFlow uses API keys to authenticate requests. Include your API key in the Authorization header.
+                PayTap uses API keys to authenticate requests. Include your API key in the Authorization header.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

@@ -17,7 +17,7 @@ export default function Header() {
               <Menu className="h-5 w-5" />
             </Button>
             <h2 className="text-xl font-semibold text-foreground" data-testid="page-title">
-              PayFlow
+              PayTap
             </h2>
           </div>
           

@@ -59,7 +59,7 @@ export default function Landing() {
             <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mr-4">
               <CreditCard className="h-6 w-6 text-primary-foreground" />
             </div>
-            <h1 className="text-4xl font-bold text-foreground">PayFlow</h1>
+            <h1 className="text-4xl font-bold text-foreground">PayTap</h1>
           </div>
           <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6">
             Unified Payment Gateway
@@ -292,7 +292,7 @@ export default function Landing() {
             Ready to streamline your payments?
           </h3>
           <p className="text-muted-foreground mb-6">
-            Join thousands of businesses using PayFlow for their payment processing needs.
+            Join thousands of businesses using PayTap for their payment processing needs.
           </p>
           {!showLogin ? (
             <div className="space-x-4">

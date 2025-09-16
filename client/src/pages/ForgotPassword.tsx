@@ -79,7 +79,7 @@ export default function ForgotPasswordPage({ onShowLogin }: ForgotPasswordPagePr
           <div>
             <div className="flex items-center gap-3 text-2xl font-semibold mb-12">
               <CreditCard className="h-8 w-8 text-purple-400" />
-              <span>PayFlow</span>
+              <span>PayTap</span>
             </div>
             
             <div className="mb-8">
