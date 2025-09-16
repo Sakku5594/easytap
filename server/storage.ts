@@ -7,6 +7,7 @@ import {
   settlementDetails,
   apiLogs,
   commissionConfigs,
+  kycApplications,
   type User,
   type UpsertUser,
   type Gateway,
@@ -22,6 +23,8 @@ import {
   type ApiLog,
   type CommissionConfig,
   type InsertCommissionConfig,
+  type KycApplication,
+  type InsertKycApplication,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql, inArray } from "drizzle-orm";
@@ -80,6 +83,17 @@ export interface IStorage {
   getCommissionConfig(userId: string, gatewayType?: string): Promise<CommissionConfig | undefined>;
   createCommissionConfig(config: InsertCommissionConfig): Promise<CommissionConfig>;
   updateCommissionConfig(id: string, updates: Partial<InsertCommissionConfig>): Promise<CommissionConfig>;
+
+  // KYC operations
+  createKyc(userId: string, data: InsertKycApplication): Promise<KycApplication>;
+  getKycByUserId(userId: string): Promise<KycApplication | undefined>;
+  listKyc(options?: { status?: string; limit?: number }): Promise<KycApplication[]>;
+  reviewKyc(id: string, updates: {
+    status: 'approved' | 'rejected';
+    rejectionReason?: string;
+    allowedGatewayTypes?: string[];
+  }, adminId: string): Promise<KycApplication>;
+  updateUserStatusAfterKycReview(userId: string, status: 'active' | 'pending'): Promise<void>;
 
   // Analytics
   getUserStats(userId: string): Promise<{
@@ -521,6 +535,71 @@ export class DatabaseStorage implements IStorage {
       todayTransactions: transactionStats.todayCount || 0,
       successRate: Math.round(successRate * 10) / 10,
     };
+  }
+
+  // KYC operations
+  async createKyc(userId: string, data: InsertKycApplication): Promise<KycApplication> {
+    const [created] = await db
+      .insert(kycApplications)
+      .values({ ...data, userId })
+      .returning();
+    return created;
+  }
+
+  async getKycByUserId(userId: string): Promise<KycApplication | undefined> {
+    const [kyc] = await db
+      .select()
+      .from(kycApplications)
+      .where(eq(kycApplications.userId, userId));
+    return kyc;
+  }
+
+  async listKyc(options: { status?: string; limit?: number } = {}): Promise<KycApplication[]> {
+    const { status, limit = 50 } = options;
+    
+    const query = db.select().from(kycApplications);
+    
+    if (status) {
+      query.where(eq(kycApplications.status, status));
+    }
+    
+    return await query
+      .orderBy(desc(kycApplications.createdAt))
+      .limit(limit);
+  }
+
+  async reviewKyc(
+    id: string, 
+    updates: {
+      status: 'approved' | 'rejected';
+      rejectionReason?: string;
+      allowedGatewayTypes?: string[];
+    }, 
+    adminId: string
+  ): Promise<KycApplication> {
+    const [updated] = await db
+      .update(kycApplications)
+      .set({
+        status: updates.status,
+        reviewerId: adminId,
+        reviewedAt: new Date(),
+        rejectionReason: updates.rejectionReason || null,
+        allowedGatewayTypes: updates.allowedGatewayTypes || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(kycApplications.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateUserStatusAfterKycReview(userId: string, status: 'active' | 'pending'): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        status,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
   }
 }
 

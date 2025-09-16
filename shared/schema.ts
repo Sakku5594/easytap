@@ -154,13 +154,61 @@ export const commissionConfigs = pgTable("commission_configs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// KYC Applications table
+export const kycApplications = pgTable("kyc_applications", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique(), // one KYC per user
+  
+  // Business Information
+  businessType: varchar("business_type").notNull(), // 'individual', 'sole_prop', 'pvt_ltd', 'llp'
+  businessName: varchar("business_name"),
+  legalName: varchar("legal_name").notNull(),
+  pan: varchar("pan").notNull(),
+  gstin: varchar("gstin"), // optional for some business types
+  udyamNo: varchar("udyam_no"), // MSME registration
+  cin: varchar("cin"), // for companies
+  website: varchar("website"),
+  businessCategory: varchar("business_category").notNull(), // MCC code
+  businessDescription: text("business_description"),
+  
+  // Address Information
+  address: jsonb("address").notNull(), // {line1, line2, city, state, pincode, country}
+  
+  // Contact Information
+  contactEmail: varchar("contact_email").notNull(),
+  contactPhone: varchar("contact_phone").notNull(),
+  
+  // Signatory Information (for business accounts)
+  signatory: jsonb("signatory").notNull(), // {name, dob, pan, designation}
+  
+  // Bank Account Information
+  bankDetails: jsonb("bank_details").notNull(), // {accountHolder, accountNumberEncrypted, accountLast4, ifsc, bankName, accountType}
+  
+  // Document References
+  documents: jsonb("documents").notNull(), // {pan: fileRef, gst: fileRef?, addressProof: fileRef, bankProof: fileRef, incorporation: fileRef?}
+  
+  // Application Status
+  status: varchar("status").default('pending'), // 'pending', 'approved', 'rejected'
+  reviewerId: varchar("reviewer_id"), // admin who reviewed
+  reviewedAt: timestamp("reviewed_at"),
+  rejectionReason: text("rejection_reason"),
+  
+  // Gateway Access (updated after approval)
+  allowedGatewayTypes: jsonb("allowed_gateway_types"), // array of enabled gateway types ['payu', 'cashfree', 'axis']
+  
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ many, one }) => ({
   apiKeys: many(apiKeys),
   transactions: many(transactions),
   withdrawals: many(withdrawals),
   settlementDetails: many(settlementDetails),
   commissionConfigs: many(commissionConfigs),
+  kycApplication: one(kycApplications),
 }));
 
 export const gatewaysRelations = relations(gateways, ({ many }) => ({
@@ -218,6 +266,17 @@ export const commissionConfigsRelations = relations(commissionConfigs, ({ one })
   }),
 }));
 
+export const kycApplicationsRelations = relations(kycApplications, ({ one }) => ({
+  user: one(users, {
+    fields: [kycApplications.userId],
+    references: [users.id],
+  }),
+  reviewer: one(users, {
+    fields: [kycApplications.reviewerId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -267,6 +326,16 @@ export const insertCommissionConfigSchema = createInsertSchema(commissionConfigs
   createdAt: true,
 });
 
+export const insertKycApplicationSchema = createInsertSchema(kycApplications).omit({
+  id: true,
+  reviewerId: true,
+  reviewedAt: true,
+  rejectionReason: true,
+  allowedGatewayTypes: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
@@ -291,3 +360,6 @@ export type InsertSettlementDetail = z.infer<typeof insertSettlementDetailSchema
 
 export type CommissionConfig = typeof commissionConfigs.$inferSelect;
 export type InsertCommissionConfig = z.infer<typeof insertCommissionConfigSchema>;
+
+export type KycApplication = typeof kycApplications.$inferSelect;
+export type InsertKycApplication = z.infer<typeof insertKycApplicationSchema>;
