@@ -2,12 +2,13 @@ import { useAuth } from "@/hooks/useAuth";
 import StatsCards from "@/components/StatsCards";
 import TransactionTable from "@/components/TransactionTable";
 import AdminPanel from "@/components/AdminPanel";
+import PageContainer from "@/components/PageContainer";
 
 export default function Dashboard() {
   const { user } = useAuth();
 
   return (
-    <div className="space-y-8">
+    <PageContainer>
       {/* Welcome Message */}
       <div>
         <h1 className="text-2xl font-bold text-foreground" data-testid="dashboard-welcome">
@@ -28,6 +29,6 @@ export default function Dashboard() {
       {user?.role === 'admin' && (
         <AdminPanel />
       )}
-    </div>
+    </PageContainer>
   );
 }

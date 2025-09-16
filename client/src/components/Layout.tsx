@@ -12,7 +12,7 @@ export default function Layout({ children }: LayoutProps) {
       <Sidebar />
       <div className="flex-1 overflow-auto">
         <Header />
-        <main className="p-4 sm:p-6 lg:p-8">
+        <main className="min-h-0 flex-1">
           {children}
         </main>
       </div>
