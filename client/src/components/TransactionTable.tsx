@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, CreditCard, Clock } from "lucide-react";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface Transaction {
   id: string;
@@ -19,6 +20,7 @@ export default function TransactionTable() {
   const { data: transactions, isLoading } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
   });
+  const isMobile = useIsMobile();
 
   const getStatusBadge = (status: string) => {
     const variants = {
@@ -99,48 +101,85 @@ export default function TransactionTable() {
       </CardHeader>
       <CardContent>
         {transactions && transactions.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                    Transaction ID
-                  </th>
-                  <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                    Amount
-                  </th>
-                  <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                    Status
-                  </th>
-                  <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                    Time
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+          <>
+            {/* Mobile Card View */}
+            {isMobile ? (
+              <div className="space-y-4">
                 {transactions.slice(0, 5).map((transaction) => (
-                  <tr 
-                    key={transaction.id} 
-                    className="border-b border-border hover:bg-secondary/50 transition-colors"
-                    data-testid={`transaction-row-${transaction.id}`}
-                  >
-                    <td className="py-3 px-2 text-sm text-foreground font-mono">
-                      {transaction.id.substring(0, 8)}...{transaction.id.substring(transaction.id.length - 8)}
-                    </td>
-                    <td className="py-3 px-2 text-sm text-foreground font-semibold">
-                      {formatCurrency(transaction.amount, transaction.currency)}
-                    </td>
-                    <td className="py-3 px-2">
-                      {getStatusBadge(transaction.status)}
-                    </td>
-                    <td className="py-3 px-2 text-sm text-muted-foreground">
-                      {formatDistanceToNow(new Date(transaction.createdAt), { addSuffix: true })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                <div 
+                  key={transaction.id}
+                  className="p-4 border border-border rounded-lg bg-card hover:bg-secondary/50 transition-colors"
+                  data-testid={`transaction-card-${transaction.id}`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center space-x-2">
+                      <CreditCard className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-mono text-sm text-foreground">
+                        {transaction.id.substring(0, 8)}...
+                      </span>
+                    </div>
+                    {getStatusBadge(transaction.status)}
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-lg font-semibold text-foreground">
+                        {formatCurrency(transaction.amount, transaction.currency)}
+                      </p>
+                      <div className="flex items-center space-x-1 text-sm text-muted-foreground mt-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{formatDistanceToNow(new Date(transaction.createdAt), { addSuffix: true })}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              </div>
+            ) : (
+              /* Desktop Table View */
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[600px]">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                        Transaction ID
+                      </th>
+                      <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                        Amount
+                      </th>
+                      <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                        Status
+                      </th>
+                      <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                        Time
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {transactions.slice(0, 5).map((transaction) => (
+                      <tr 
+                        key={transaction.id} 
+                        className="border-b border-border hover:bg-secondary/50 transition-colors"
+                        data-testid={`transaction-row-${transaction.id}`}
+                      >
+                        <td className="py-3 px-2 text-sm text-foreground font-mono">
+                          {transaction.id.substring(0, 8)}...{transaction.id.substring(transaction.id.length - 8)}
+                        </td>
+                        <td className="py-3 px-2 text-sm text-foreground font-semibold">
+                          {formatCurrency(transaction.amount, transaction.currency)}
+                        </td>
+                        <td className="py-3 px-2">
+                          {getStatusBadge(transaction.status)}
+                        </td>
+                        <td className="py-3 px-2 text-sm text-muted-foreground">
+                          {formatDistanceToNow(new Date(transaction.createdAt), { addSuffix: true })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         ) : (
           <div className="text-center py-8">
             <p className="text-muted-foreground">No transactions found</p>
