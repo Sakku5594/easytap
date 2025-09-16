@@ -1,8 +1,55 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, Shield, Zap, BarChart3, Server, Key } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { CreditCard, Shield, Zap, BarChart3, Server, Key, LogIn } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
 
 export default function Landing() {
+  const [showLogin, setShowLogin] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+    },
+  });
+
+  const loginMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof loginSchema>) => {
+      const response = await apiRequest("POST", "/api/auth/login", data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Login successful!",
+        description: `Welcome ${data.user.firstName} ${data.user.lastName}`,
+      });
+      // Redirect to dashboard (root path when authenticated)
+      window.location.href = "/";
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Login failed",
+        description: error.message || "Invalid username or password",
+        variant: "destructive",
+      });
+    },
+  });
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/20">
       <div className="container mx-auto px-4 py-16">
@@ -22,14 +69,111 @@ export default function Landing() {
             Integrate multiple premium payment gateways through a single API. 
             All major providers unified behind one seamless interface.
           </p>
-          <Button 
-            size="lg" 
-            className="text-lg px-8 py-3"
-            onClick={() => window.location.href = '/api/login'}
-            data-testid="login-button"
-          >
-            Get Started
-          </Button>
+          
+          {!showLogin ? (
+            <div className="space-y-4">
+              <Button 
+                size="lg" 
+                className="text-lg px-8 py-3 mr-4"
+                onClick={() => setShowLogin(true)}
+                data-testid="demo-login-button"
+              >
+                <LogIn className="mr-2 h-5 w-5" />
+                Demo Login
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="text-lg px-8 py-3"
+                onClick={() => window.location.href = '/api/login'}
+                data-testid="oauth-login-button"
+              >
+                Continue with Replit Auth
+              </Button>
+              <div className="text-sm text-muted-foreground mt-4">
+                <p><strong>Demo Credentials:</strong></p>
+                <p>User: userdemo / userdemo</p>
+                <p>Admin: admindemo / admindemo</p>
+              </div>
+            </div>
+          ) : (
+            <Card className="max-w-md mx-auto">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-center">
+                  <LogIn className="mr-2 h-5 w-5" />
+                  Demo Login
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit((data) => loginMutation.mutate(data))} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Enter username (userdemo or admindemo)" 
+                              {...field} 
+                              data-testid="username-input"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="password" 
+                              placeholder="Enter password" 
+                              {...field} 
+                              data-testid="password-input"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex space-x-2">
+                      <Button 
+                        type="submit" 
+                        className="flex-1" 
+                        disabled={loginMutation.isPending}
+                        data-testid="login-submit-button"
+                      >
+                        {loginMutation.isPending ? "Logging in..." : "Login"}
+                      </Button>
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setShowLogin(false)}
+                        data-testid="cancel-login-button"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+                <div className="mt-4 text-center">
+                  <Button 
+                    variant="link" 
+                    onClick={() => window.location.href = '/api/login'}
+                    data-testid="oauth-link"
+                  >
+                    or continue with Replit Auth
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Features Grid */}
@@ -155,13 +299,34 @@ export default function Landing() {
           <p className="text-muted-foreground mb-6">
             Join thousands of businesses using PayFlow for their payment processing needs.
           </p>
-          <Button 
-            size="lg"
-            onClick={() => window.location.href = '/api/login'}
-            data-testid="get-started-button"
-          >
-            Start Integration
-          </Button>
+          {!showLogin ? (
+            <div className="space-x-4">
+              <Button 
+                size="lg"
+                onClick={() => setShowLogin(true)}
+                data-testid="demo-integration-button"
+              >
+                Try Demo
+              </Button>
+              <Button 
+                size="lg"
+                variant="outline"
+                onClick={() => window.location.href = '/api/login'}
+                data-testid="get-started-button"
+              >
+                Start Integration
+              </Button>
+            </div>
+          ) : (
+            <Button 
+              size="lg"
+              variant="outline"
+              onClick={() => setShowLogin(false)}
+              data-testid="back-to-landing-button"
+            >
+              Back to Landing
+            </Button>
+          )}
         </div>
       </div>
     </div>

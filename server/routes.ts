@@ -8,6 +8,7 @@ import { gatewayService } from "./services/gatewayService";
 import { commissionService } from "./services/commissionService";
 import { GatewayMapper } from "./utils/gatewayMapping";
 import crypto from "crypto";
+import bcrypt from "bcrypt";
 import { z } from "zod";
 
 // Validation schemas
@@ -69,12 +70,20 @@ const createGatewaySchema = z.object({
   isTestMode: z.boolean().optional(),
 });
 
+const loginSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
   // Initialize default gateways
   await initializeDefaultGateways();
+
+  // Initialize demo users
+  await initializeDemoUsers();
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -85,6 +94,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Username/Password login route for demo users
+  app.post('/api/auth/login', async (req, res) => {
+    try {
+      const validatedData = loginSchema.parse(req.body);
+      const { username, password } = validatedData;
+
+      // Find user by username
+      const user = await storage.getUserByUsername(username);
+      if (!user || !user.passwordHash) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      // Verify password
+      const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+      if (!isPasswordValid) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      // Check if user is active
+      if (user.status !== 'active') {
+        return res.status(401).json({ message: "Account is not active" });
+      }
+
+      // Create session similar to OAuth flow
+      const oneWeekFromNow = Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60); // 1 week in seconds
+      (req as any).user = {
+        claims: {
+          sub: user.id,
+          email: user.email,
+          first_name: user.firstName,
+          last_name: user.lastName,
+          role: user.role,
+          exp: oneWeekFromNow, // Set expiration time
+        },
+        expires_at: oneWeekFromNow, // Required by isAuthenticated middleware
+        // Demo login doesn't need refresh tokens since password can be re-entered
+      };
+
+      // Log in the user
+      req.login((req as any).user, (err) => {
+        if (err) {
+          console.error('Login error:', err);
+          return res.status(500).json({ message: "Failed to log in" });
+        }
+        
+        res.json({
+          message: "Login successful",
+          user: {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            role: user.role,
+            status: user.status,
+          },
+        });
+      });
+    } catch (error) {
+      console.error('Login error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Login failed' 
+      });
     }
   });
 
@@ -593,6 +668,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
 }
 
 // Initialize default gateways with provided credentials
+// Initialize demo users for testing
+async function initializeDemoUsers() {
+  try {
+    // Check if demo users already exist
+    const demoUser = await storage.getUserByUsername('userdemo');
+    const demoAdmin = await storage.getUserByUsername('admindemo');
+
+    if (!demoUser) {
+      console.log('Creating demo user...');
+      const hashedPassword = await bcrypt.hash('userdemo', 10);
+      await storage.createUserWithPassword({
+        username: 'userdemo',
+        email: 'userdemo@demo.com',
+        passwordHash: hashedPassword,
+        role: 'user',
+        firstName: 'Demo',
+        lastName: 'User',
+      });
+      console.log('Demo user created successfully');
+    }
+
+    if (!demoAdmin) {
+      console.log('Creating demo admin...');
+      const hashedPassword = await bcrypt.hash('admindemo', 10);
+      await storage.createUserWithPassword({
+        username: 'admindemo',
+        email: 'admindemo@demo.com',
+        passwordHash: hashedPassword,
+        role: 'admin',
+        firstName: 'Demo',
+        lastName: 'Admin',
+      });
+      console.log('Demo admin created successfully');
+    }
+  } catch (error) {
+    console.error('Error initializing demo users:', error);
+  }
+}
+
 async function initializeDefaultGateways() {
   try {
     const existingGateways = await storage.getGateways();
