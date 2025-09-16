@@ -11,7 +11,8 @@ import {
   Server,
   LogOut,
   Building,
-  BookOpen
+  BookOpen,
+  FileCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,6 +31,7 @@ const navigation = [
 const adminNavigation = [
   { name: "Gateways", href: "/admin/gateways", icon: Server },
   { name: "Users", href: "/admin/users", icon: Users },
+  { name: "KYC Management", href: "/admin/kyc", icon: FileCheck },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 

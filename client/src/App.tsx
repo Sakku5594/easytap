@@ -16,6 +16,7 @@ import Settlement from "@/pages/Settlement";
 import Analytics from "@/pages/Analytics";
 import AdminGateways from "@/pages/AdminGateways";
 import AdminUsers from "@/pages/AdminUsers";
+import AdminKyc from "@/pages/AdminKyc";
 import Settings from "@/pages/Settings";
 import ApiDocs from "@/pages/ApiDocs";
 import KycWizard from "@/pages/KycWizard";
@@ -99,6 +100,7 @@ function Router() {
           <Route path="/analytics" component={Analytics} />
           <Route path="/admin/gateways" component={AdminGateways} />
           <Route path="/admin/users" component={AdminUsers} />
+          <Route path="/admin/kyc" component={AdminKyc} />
           <Route path="/settings" component={Settings} />
         </Layout>
       ) : (
