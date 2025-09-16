@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { useKycStatus } from "@/hooks/useKycStatus";
 import NotFound from "@/pages/not-found";
 import AuthManager from "@/pages/AuthManager";
 import Dashboard from "@/pages/Dashboard";
@@ -21,10 +22,16 @@ import KycWizard from "@/pages/KycWizard";
 import Layout from "@/components/Layout";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { 
+    needsKyc, 
+    canAccessDashboard, 
+    kycInReview, 
+    isLoading: kycLoading 
+  } = useKycStatus();
 
-  // Show loading indicator while checking authentication
-  if (isLoading) {
+  // Show loading indicator while checking authentication or KYC status
+  if (authLoading || (isAuthenticated && kycLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -39,7 +46,47 @@ function Router() {
     <Switch>
       {!isAuthenticated ? (
         <Route path="/" component={AuthManager} />
-      ) : (
+      ) : needsKyc ? (
+        // Redirect to KYC wizard if KYC is needed
+        <Layout>
+          <Route path="/kyc" component={KycWizard} />
+          <Route path="*">
+            {() => {
+              // Redirect any other route to KYC
+              window.location.href = '/kyc';
+              return null;
+            }}
+          </Route>
+        </Layout>
+      ) : kycInReview ? (
+        // Show pending status page if KYC is under review
+        <Layout>
+          <Route path="*">
+            {() => (
+              <div className="min-h-screen flex items-center justify-center">
+                <div className="text-center max-w-md mx-auto">
+                  <div className="mb-6">
+                    <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <svg className="w-8 h-8 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">KYC Under Review</h2>
+                    <p className="text-gray-600 mb-4">
+                      Your KYC application is currently being reviewed by our team. 
+                      This process typically takes 1-3 business days.
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      You'll receive an email notification once the review is complete.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </Route>
+        </Layout>
+      ) : canAccessDashboard ? (
+        // Show full dashboard if KYC is approved
         <Layout>
           <Route path="/" component={Dashboard} />
           <Route path="/kyc" component={KycWizard} />
@@ -53,6 +100,16 @@ function Router() {
           <Route path="/admin/gateways" component={AdminGateways} />
           <Route path="/admin/users" component={AdminUsers} />
           <Route path="/settings" component={Settings} />
+        </Layout>
+      ) : (
+        // Fallback: redirect to KYC
+        <Layout>
+          <Route path="*">
+            {() => {
+              window.location.href = '/kyc';
+              return null;
+            }}
+          </Route>
         </Layout>
       )}
       <Route component={NotFound} />
