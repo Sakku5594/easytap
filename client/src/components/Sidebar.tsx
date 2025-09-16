@@ -29,10 +29,13 @@ const navigation = [
 ];
 
 const adminNavigation = [
-  { name: "Gateways", href: "/admin/gateways", icon: Server },
+  { name: "Dashboard", href: "/admin/dashboard", icon: Home },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "KYC Management", href: "/admin/kyc", icon: FileCheck },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: "Settlement Accounts", href: "/admin/settlements", icon: Building },
+  { name: "Gateways", href: "/admin/gateways", icon: Server },
+  { name: "User-Gateway Mapping", href: "/admin/gateway-mapping", icon: Settings },
+  { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];
 
 export default function Sidebar() {
@@ -52,53 +55,53 @@ export default function Sidebar() {
         </div>
         
         <nav className="mt-8 flex-1 px-4 space-y-2" data-testid="sidebar-navigation">
-          {navigation.map((item) => {
-            const isActive = location === item.href;
-            return (
-              <Link key={item.name} href={item.href}>
-                <a
-                  className={cn(
-                    "group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  )}
-                  data-testid={`nav-link-${item.name.toLowerCase().replace(' ', '-')}`}
-                >
-                  <item.icon className="mr-3 h-4 w-4" />
-                  {item.name}
-                </a>
-              </Link>
-            );
-          })}
-          
-          {user?.role === 'admin' && (
-            <div className="pt-4">
-              <p className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Management
+          {user?.role === 'admin' ? (
+            // Admin navigation only - no user features
+            <>
+              <p className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                Admin Panel
               </p>
-              <div className="mt-2 space-y-1">
-                {adminNavigation.map((item) => {
-                  const isActive = location === item.href;
-                  return (
-                    <Link key={item.name} href={item.href}>
-                      <a
-                        className={cn(
-                          "group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors",
-                          isActive
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                        )}
-                        data-testid={`admin-nav-link-${item.name.toLowerCase()}`}
-                      >
-                        <item.icon className="mr-3 h-4 w-4" />
-                        {item.name}
-                      </a>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
+              {adminNavigation.map((item) => {
+                const isActive = location === item.href;
+                return (
+                  <Link key={item.name} href={item.href}>
+                    <a
+                      className={cn(
+                        "group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      )}
+                      data-testid={`admin-nav-link-${item.name.toLowerCase().replace(' ', '-')}`}
+                    >
+                      <item.icon className="mr-3 h-4 w-4" />
+                      {item.name}
+                    </a>
+                  </Link>
+                );
+              })}
+            </>
+          ) : (
+            // Regular user navigation
+            navigation.map((item) => {
+              const isActive = location === item.href;
+              return (
+                <Link key={item.name} href={item.href}>
+                  <a
+                    className={cn(
+                      "group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    )}
+                    data-testid={`nav-link-${item.name.toLowerCase().replace(' ', '-')}`}
+                  >
+                    <item.icon className="mr-3 h-4 w-4" />
+                    {item.name}
+                  </a>
+                </Link>
+              );
+            })
           )}
         </nav>
         
