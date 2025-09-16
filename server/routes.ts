@@ -95,6 +95,12 @@ const forgotPasswordSchema = z.object({
   email: z.string().email(),
 });
 
+const profileSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  username: z.string().min(3, "Username must be at least 3 characters").optional(),
+});
+
 // Validation patterns for Indian compliance
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][Z][0-9A-Z]$/;
@@ -200,6 +206,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Update user profile
+  app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const validatedData = profileSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+
+      const updatedUser = await storage.upsertUser({ id: userId, ...validatedData });
+      res.json(updatedUser);
+    } catch (error) {
+      console.error('Profile update error:', error);
+      res.status(400).json({
+        message: error instanceof Error ? error.message : 'Failed to update profile'
+      });
+    }
+  });
+
+  // Profile image upload configuration
+  const profileUploadDir = path.join(process.cwd(), 'uploads', 'profiles');
+  
+  // Ensure profile upload directory exists
+  if (!fs.existsSync(profileUploadDir)) {
+    fs.mkdirSync(profileUploadDir, { recursive: true });
+  }
+
+  // Configure multer for profile images
+  const profileUploadStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, profileUploadDir);
+    },
+    filename: (req: any, file, cb) => {
+      // Create secure filename with user ID, timestamp, and original extension
+      const userId = req.user?.claims?.sub || 'anonymous';
+      const timestamp = Date.now();
+      const randomString = crypto.randomBytes(8).toString('hex');
+      const extension = path.extname(file.originalname).toLowerCase();
+      const filename = `profile_${userId}_${timestamp}_${randomString}${extension}`;
+      cb(null, filename);
+    }
+  });
+
+  // File filter for profile images (stricter than KYC documents)
+  const profileFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    // Only allow image files for profile pictures
+    const allowedTypes = [
+      'image/jpeg',
+      'image/jpg', 
+      'image/png',
+      'image/webp'
+    ];
+    
+    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+    const extension = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedTypes.includes(file.mimetype) && allowedExtensions.includes(extension)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, and WebP images are allowed for profile pictures.'));
+    }
+  };
+
+  const profileUpload = multer({ 
+    storage: profileUploadStorage,
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit for profile images
+      files: 1, // Single file upload
+    },
+    fileFilter: profileFileFilter
+  });
+
+  // Profile image upload endpoint
+  app.post('/api/user/profile/image', isAuthenticated, profileUpload.single('profileImage'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No image file uploaded' });
+      }
+
+      const userId = req.user.claims.sub;
+      const imageUrl = `/api/user/profile/images/${req.file.filename}`;
+
+      // Update user's profile image URL in database
+      const updatedUser = await storage.upsertUser({ 
+        id: userId, 
+        profileImageUrl: imageUrl 
+      });
+
+      res.json({
+        message: 'Profile image uploaded successfully',
+        user: updatedUser,
+        imageUrl: imageUrl
+      });
+
+    } catch (error) {
+      // Clean up file if there was an error
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
+      console.error('Profile image upload error:', error);
+      res.status(400).json({
+        message: error instanceof Error ? error.message : 'Failed to upload profile image'
+      });
+    }
+  });
+
+  // Serve profile images
+  app.get('/api/user/profile/images/:filename', isAuthenticated, async (req: any, res) => {
+    try {
+      const { filename } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Security check: only allow users to download their own profile images or admins
+      const isAdmin = req.user.claims.role === 'admin';
+      const isOwnFile = filename.includes(`profile_${userId}_`);
+      
+      if (!isAdmin && !isOwnFile) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+
+      const filePath = path.join(profileUploadDir, filename);
+      
+      // Check if file exists
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: 'Image not found' });
+      }
+
+      // Set appropriate headers for image serving
+      const extension = path.extname(filename).toLowerCase();
+      let mimeType = 'image/jpeg'; // Default
+      
+      switch (extension) {
+        case '.png':
+          mimeType = 'image/png';
+          break;
+        case '.webp':
+          mimeType = 'image/webp';
+          break;
+        case '.jpg':
+        case '.jpeg':
+          mimeType = 'image/jpeg';
+          break;
+      }
+
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+      res.sendFile(filePath);
+
+    } catch (error) {
+      console.error('Profile image serve error:', error);
+      res.status(500).json({ message: 'Error serving profile image' });
     }
   });
 

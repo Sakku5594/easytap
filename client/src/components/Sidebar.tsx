@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { useState } from "react";
 import { 
   BarChart3, 
   CreditCard, 
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import UserProfile from "./UserProfile";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home },
@@ -40,6 +42,7 @@ const adminNavigation = [
 export default function Sidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
+  const [showProfile, setShowProfile] = useState(false);
 
   return (
     <aside className="hidden md:flex md:w-64 md:flex-col">
@@ -106,30 +109,36 @@ export default function Sidebar() {
         
         <div className="flex-shrink-0 p-4 border-t border-border">
           <div className="flex items-center">
-            <div className="w-8 h-8 bg-secondary rounded-full flex items-center justify-center">
-              {user?.profileImageUrl ? (
-                <img 
-                  src={user.profileImageUrl} 
-                  alt="Profile" 
-                  className="w-8 h-8 rounded-full object-cover"
-                />
-              ) : (
-                <Users className="h-4 w-4 text-muted-foreground" />
-              )}
-            </div>
-            <div className="ml-3 flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate" data-testid="user-name">
-                {user?.firstName || user?.lastName 
-                  ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
-                  : user?.email?.split('@')[0] || 'User'
-                }
-              </p>
-              <p className="text-xs text-muted-foreground truncate" data-testid="user-email">
-                {user?.email || 'user@example.com'}
-              </p>
-            </div>
+            <button
+              onClick={() => setShowProfile(true)}
+              className="flex items-center flex-1 min-w-0 hover:bg-secondary rounded-lg p-2 transition-colors"
+              data-testid="user-profile-button"
+            >
+              <div className="w-8 h-8 bg-secondary rounded-full flex items-center justify-center">
+                {user?.profileImageUrl ? (
+                  <img 
+                    src={user.profileImageUrl} 
+                    alt="Profile" 
+                    className="w-8 h-8 rounded-full object-cover"
+                  />
+                ) : (
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                )}
+              </div>
+              <div className="ml-3 flex-1 min-w-0 text-left">
+                <p className="text-sm font-medium text-foreground truncate" data-testid="user-name">
+                  {user?.firstName || user?.lastName 
+                    ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
+                    : user?.email?.split('@')[0] || 'User'
+                  }
+                </p>
+                <p className="text-xs text-muted-foreground truncate" data-testid="user-email">
+                  {user?.email || 'user@example.com'}
+                </p>
+              </div>
+            </button>
             <button 
-              className="ml-2 text-muted-foreground hover:text-foreground transition-colors"
+              className="ml-2 text-muted-foreground hover:text-foreground transition-colors p-2 rounded-lg hover:bg-secondary"
               onClick={() => window.location.href = '/api/logout'}
               data-testid="logout-button"
             >
@@ -137,6 +146,9 @@ export default function Sidebar() {
             </button>
           </div>
         </div>
+
+        {/* User Profile Dialog */}
+        <UserProfile open={showProfile} onOpenChange={setShowProfile} />
       </div>
     </aside>
   );
