@@ -75,6 +75,23 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+const mobileLoginSchema = z.object({
+  mobile: z.string().min(10).max(10),
+  password: z.string().min(1),
+});
+
+const signupSchema = z.object({
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.string().email(),
+  mobile: z.string().min(10).max(10),
+  password: z.string().min(6),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
@@ -97,22 +114,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Username/Password login route for demo users
+  // Username/Password/Mobile login route for demo users  
   app.post('/api/auth/login', async (req, res) => {
     try {
-      const validatedData = loginSchema.parse(req.body);
-      const { username, password } = validatedData;
-
-      // Find user by username
-      const user = await storage.getUserByUsername(username);
-      if (!user || !user.passwordHash) {
-        return res.status(401).json({ message: "Invalid username or password" });
-      }
-
-      // Verify password
-      const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-      if (!isPasswordValid) {
-        return res.status(401).json({ message: "Invalid username or password" });
+      // Check if input is mobile number or username
+      const isMobileLogin = req.body.mobile && !req.body.username;
+      
+      let user;
+      if (isMobileLogin) {
+        const validatedData = mobileLoginSchema.parse(req.body);
+        const { mobile, password } = validatedData;
+        user = await storage.getUserByMobile(mobile);
+        
+        if (!user || !user.passwordHash) {
+          return res.status(401).json({ message: "Invalid mobile number or password" });
+        }
+        
+        // Verify password
+        const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+        if (!isPasswordValid) {
+          return res.status(401).json({ message: "Invalid mobile number or password" });
+        }
+      } else {
+        const validatedData = loginSchema.parse(req.body);
+        const { username, password } = validatedData;
+        user = await storage.getUserByUsername(username);
+        
+        if (!user || !user.passwordHash) {
+          return res.status(401).json({ message: "Invalid username or password" });
+        }
+        
+        // Verify password
+        const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+        if (!isPasswordValid) {
+          return res.status(401).json({ message: "Invalid username or password" });
+        }
       }
 
       // Check if user is active
@@ -159,6 +195,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Login error:', error);
       res.status(400).json({ 
         message: error instanceof Error ? error.message : 'Login failed' 
+      });
+    }
+  });
+
+  // Signup route
+  app.post('/api/auth/signup', async (req, res) => {
+    try {
+      const validatedData = signupSchema.parse(req.body);
+      const { firstName, lastName, email, mobile, password } = validatedData;
+
+      // Check if user already exists with this email or mobile
+      const existingUserByEmail = await storage.getUserByEmail(email);
+      if (existingUserByEmail) {
+        return res.status(409).json({ message: "User with this email already exists" });
+      }
+
+      const existingUserByMobile = await storage.getUserByMobile(mobile);
+      if (existingUserByMobile) {
+        return res.status(409).json({ message: "User with this mobile number already exists" });
+      }
+
+      // Hash password
+      const saltRounds = 10;
+      const passwordHash = await bcrypt.hash(password, saltRounds);
+
+      // Create user
+      const user = await storage.createUserWithPassword({
+        username: mobile, // Use mobile as username for uniqueness
+        email,
+        mobile,
+        passwordHash,
+        firstName,
+        lastName,
+        role: 'user',
+      });
+
+      res.status(201).json({
+        message: "Account created successfully",
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          mobile: user.mobile,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          role: user.role,
+          status: user.status,
+        },
+      });
+    } catch (error) {
+      console.error('Signup error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Signup failed' 
+      });
+    }
+  });
+
+  // Forgot password route
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const validatedData = forgotPasswordSchema.parse(req.body);
+      const { email } = validatedData;
+
+      // Check if user exists
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Don't reveal if email exists for security
+        return res.json({ message: "If an account with this email exists, a reset link has been sent" });
+      }
+
+      // In a real application, you would:
+      // 1. Generate a secure reset token
+      // 2. Store it in database with expiration
+      // 3. Send email with reset link
+      // For demo purposes, we'll just return success
+
+      // TODO: Implement actual password reset email functionality
+      console.log(`Password reset requested for user: ${user.email}`);
+      
+      res.json({ message: "If an account with this email exists, a reset link has been sent" });
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Failed to process request' 
       });
     }
   });

@@ -30,8 +30,10 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByMobile(mobile: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  createUserWithPassword(userData: { username: string; email?: string; passwordHash: string; role?: string; firstName?: string; lastName?: string }): Promise<User>;
+  createUserWithPassword(userData: { username: string; email?: string; mobile?: string; passwordHash: string; role?: string; firstName?: string; lastName?: string }): Promise<User>;
   updateUserWallet(userId: string, amount: string): Promise<void>;
 
   // Gateway operations
@@ -108,9 +110,20 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUserByMobile(mobile: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.mobile, mobile));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
   async createUserWithPassword(userData: {
     username: string;
     email?: string;
+    mobile?: string;
     passwordHash: string;
     role?: string;
     firstName?: string;
@@ -121,6 +134,7 @@ export class DatabaseStorage implements IStorage {
       .values({
         username: userData.username,
         email: userData.email,
+        mobile: userData.mobile,
         passwordHash: userData.passwordHash,
         role: userData.role || 'user',
         firstName: userData.firstName,
