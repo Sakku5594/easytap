@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Settings as SettingsIcon, User, Bell, Shield, CreditCard, Mail, Phone, Globe, Save, AlertTriangle } from "lucide-react";
+import { Settings as SettingsIcon, User, Bell, Shield, CreditCard, Mail, Phone, Globe, Save, AlertTriangle, Building, Smartphone } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
@@ -40,8 +40,19 @@ const securitySchema = z.object({
   path: ["confirmPassword"],
 });
 
+const bankDetailsSchema = z.object({
+  accountHolder: z.string().min(1, "Account holder name is required"),
+  accountNumber: z.string().min(8, "Valid account number is required"),
+  ifscCode: z.string().min(11, "Valid IFSC code is required"),
+  bankName: z.string().min(1, "Bank name is required"),
+});
+
+const upiDetailsSchema = z.object({
+  upiId: z.string().regex(/^[\w\.-]+@[\w\.-]+$/, "Please enter a valid UPI ID"),
+});
+
 export default function Settings() {
-  const [activeTab, setActiveTab] = useState<"profile" | "notifications" | "security" | "billing">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "notifications" | "security" | "billing" | "settlement">("profile");
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -71,6 +82,23 @@ export default function Settings() {
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
+    },
+  });
+
+  const bankDetailsForm = useForm<z.infer<typeof bankDetailsSchema>>({
+    resolver: zodResolver(bankDetailsSchema),
+    defaultValues: {
+      accountHolder: "",
+      accountNumber: "",
+      ifscCode: "",
+      bankName: "",
+    },
+  });
+
+  const upiDetailsForm = useForm<z.infer<typeof upiDetailsSchema>>({
+    resolver: zodResolver(upiDetailsSchema),
+    defaultValues: {
+      upiId: "",
     },
   });
 
@@ -139,6 +167,50 @@ export default function Settings() {
     },
   });
 
+  const addBankDetailsMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof bankDetailsSchema>) => {
+      const response = await apiRequest("POST", "/api/settlement/bank-details", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      bankDetailsForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/settlement/accounts"] });
+      toast({
+        title: "Bank Details Added",
+        description: "Your bank details have been submitted for admin approval.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addUpiDetailsMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof upiDetailsSchema>) => {
+      const response = await apiRequest("POST", "/api/settlement/upi-details", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      upiDetailsForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/settlement/accounts"] });
+      toast({
+        title: "UPI Details Added", 
+        description: "Your UPI details have been submitted for admin approval.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const formatCurrency = (amount: string) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -158,11 +230,20 @@ export default function Settings() {
     updatePasswordMutation.mutate(values);
   };
 
+  const onBankDetailsSubmit = (data: z.infer<typeof bankDetailsSchema>) => {
+    addBankDetailsMutation.mutate(data);
+  };
+
+  const onUpiDetailsSubmit = (data: z.infer<typeof upiDetailsSchema>) => {
+    addUpiDetailsMutation.mutate(data);
+  };
+
   const tabItems = [
     { id: "profile" as const, label: "Profile", icon: User },
     { id: "notifications" as const, label: "Notifications", icon: Bell },
     { id: "security" as const, label: "Security", icon: Shield },
     { id: "billing" as const, label: "Billing", icon: CreditCard },
+    { id: "settlement" as const, label: "Settlement", icon: Building },
   ];
 
   return (
@@ -677,6 +758,159 @@ export default function Settings() {
                       </p>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {activeTab === "settlement" && (
+            <div className="space-y-6">
+              <Alert>
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  Add your bank details or UPI ID below. All withdrawal accounts require admin approval before use.
+                </AlertDescription>
+              </Alert>
+
+              {/* Bank Details Form */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Building className="h-5 w-5" />
+                    <span>Add Bank Account</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Form {...bankDetailsForm}>
+                    <form onSubmit={bankDetailsForm.handleSubmit(onBankDetailsSubmit)} className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={bankDetailsForm.control}
+                          name="accountHolder"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Account Holder Name</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder="Enter account holder name" 
+                                  {...field} 
+                                  data-testid="bank-account-holder-input"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={bankDetailsForm.control}
+                          name="bankName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Bank Name</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder="Enter bank name" 
+                                  {...field} 
+                                  data-testid="bank-name-input"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={bankDetailsForm.control}
+                          name="accountNumber"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Account Number</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder="Enter account number" 
+                                  {...field} 
+                                  data-testid="bank-account-number-input"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={bankDetailsForm.control}
+                          name="ifscCode"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>IFSC Code</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder="Enter IFSC code" 
+                                  {...field} 
+                                  data-testid="bank-ifsc-input"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <Button
+                        type="submit"
+                        disabled={addBankDetailsMutation.isPending}
+                        data-testid="add-bank-details-button"
+                      >
+                        <Save className="h-4 w-4 mr-2" />
+                        {addBankDetailsMutation.isPending ? "Adding..." : "Add Bank Account"}
+                      </Button>
+                    </form>
+                  </Form>
+                </CardContent>
+              </Card>
+
+              {/* UPI Details Form */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Smartphone className="h-5 w-5" />
+                    <span>Add UPI ID</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Form {...upiDetailsForm}>
+                    <form onSubmit={upiDetailsForm.handleSubmit(onUpiDetailsSubmit)} className="space-y-4">
+                      <FormField
+                        control={upiDetailsForm.control}
+                        name="upiId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>UPI ID</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="yourname@paytm (example)" 
+                                {...field} 
+                                data-testid="upi-id-input"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <Button
+                        type="submit"
+                        disabled={addUpiDetailsMutation.isPending}
+                        data-testid="add-upi-details-button"
+                      >
+                        <Save className="h-4 w-4 mr-2" />
+                        {addUpiDetailsMutation.isPending ? "Adding..." : "Add UPI ID"}
+                      </Button>
+                    </form>
+                  </Form>
                 </CardContent>
               </Card>
             </div>
