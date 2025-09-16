@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 
 const loginSchema = z.object({
-  mobile: z.string().min(10, "Mobile number must be 10 digits").max(10, "Mobile number must be 10 digits"),
+  username: z.string().min(1, "Username or mobile number is required"),
   password: z.string().min(1, "Password is required"),
   rememberMe: z.boolean().optional(),
 });
@@ -28,7 +28,7 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      mobile: "",
+      username: "",
       password: "",
       rememberMe: false,
     },
@@ -37,7 +37,7 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
   const loginMutation = useMutation({
     mutationFn: async (data: LoginFormData) => {
       const response = await apiRequest("POST", "/api/auth/login", {
-        mobile: data.mobile,
+        username: data.username,
         password: data.password,
       });
       return response.json();
@@ -52,7 +52,7 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
     onError: (error: any) => {
       toast({
         title: "Login failed",
-        description: error.message || "Invalid mobile number or password",
+        description: error.message || "Invalid username or password",
         variant: "destructive",
       });
     },
@@ -164,10 +164,10 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
           <p className="text-gray-300 mb-8">Enter your credentials to access your account</p>
           
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Mobile Number Field */}
+            {/* Username Field */}
             <div>
-              <label htmlFor="mobile" className="block text-sm font-medium text-white mb-2">
-                Mobile Number
+              <label htmlFor="username" className="block text-sm font-medium text-white mb-2">
+                Username or Mobile
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -176,19 +176,19 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
                   </svg>
                 </div>
                 <input
-                  {...form.register("mobile")}
-                  type="tel"
-                  id="mobile"
-                  placeholder="Enter 10-digit mobile number"
+                  {...form.register("username")}
+                  type="text"
+                  id="username"
+                  placeholder="Enter username or mobile number"
                   className="w-full pl-10 pr-4 py-3 border border-white/30 rounded-lg text-white placeholder-gray-300 focus:outline-none focus:border-indigo-400 focus:ring-3 focus:ring-indigo-400/30 transition-all"
                   style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.1)',
                   }}
-                  data-testid="mobile-input"
+                  data-testid="username-input"
                 />
               </div>
-              {form.formState.errors.mobile && (
-                <p className="mt-1 text-sm text-red-400">{form.formState.errors.mobile.message}</p>
+              {form.formState.errors.username && (
+                <p className="mt-1 text-sm text-red-400">{form.formState.errors.username.message}</p>
               )}
             </div>
             
