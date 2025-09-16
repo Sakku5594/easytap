@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
-import Landing from "@/pages/Landing";
+import AuthManager from "@/pages/AuthManager";
 import Dashboard from "@/pages/Dashboard";
 import Transactions from "@/pages/Transactions";
 import ApiKeys from "@/pages/ApiKeys";
@@ -36,7 +36,7 @@ function Router() {
   return (
     <Switch>
       {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <Route path="/" component={AuthManager} />
       ) : (
         <Layout>
           <Route path="/" component={Dashboard} />
