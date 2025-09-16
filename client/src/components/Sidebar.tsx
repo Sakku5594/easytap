@@ -25,7 +25,6 @@ const navigation = [
   { name: "Wallet", href: "/wallet", icon: Wallet },
   { name: "Withdrawals", href: "/withdrawals", icon: Download },
   { name: "Settlement", href: "/settlement", icon: Building },
-  { name: "Analytics", href: "/analytics", icon: BarChart3 },
 ];
 
 const adminNavigation = [
