@@ -16,6 +16,7 @@ import Analytics from "@/pages/Analytics";
 import AdminGateways from "@/pages/AdminGateways";
 import AdminUsers from "@/pages/AdminUsers";
 import Settings from "@/pages/Settings";
+import ApiDocs from "@/pages/ApiDocs";
 import Layout from "@/components/Layout";
 
 function Router() {
@@ -42,6 +43,7 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/transactions" component={Transactions} />
           <Route path="/api-keys" component={ApiKeys} />
+          <Route path="/api-docs" component={ApiDocs} />
           <Route path="/wallet" component={Wallet} />
           <Route path="/withdrawals" component={Withdrawals} />
           <Route path="/settlement" component={Settlement} />
