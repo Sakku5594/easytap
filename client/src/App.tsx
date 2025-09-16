@@ -66,7 +66,6 @@ function Router() {
       ) : needsKyc ? (
         // Redirect to KYC wizard if KYC is needed
         <Layout>
-          <Route path="/kyc" component={KycWizard} />
           <Route path="*" component={KycWizard} />
         </Layout>
       ) : kycInReview ? (

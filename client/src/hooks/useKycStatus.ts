@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type { KycApplication } from "@shared/schema";
+import { useAuth } from "./useAuth";
 
 export function useKycStatus() {
+  const { user } = useAuth();
   const { data: kycApplication, isLoading, error } = useQuery<KycApplication>({
     queryKey: ["/api/kyc"],
     retry: false,
@@ -16,10 +18,13 @@ export function useKycStatus() {
   const isKycApproved = kycStatus === 'approved';
   const isKycRejected = kycStatus === 'rejected';
   
-  // Determine if user needs to complete KYC
-  const needsKyc = hasNoKycApplication || isKycRejected;
-  const canAccessDashboard = isKycApproved;
-  const kycInReview = isKycPending;
+  // Check if this is a demo account (has username instead of just mobile)
+  const isDemoAccount = user?.username && user.username.length > 0;
+  
+  // Determine if user needs to complete KYC (skip for demo accounts)
+  const needsKyc = !isDemoAccount && (hasNoKycApplication || isKycRejected);
+  const canAccessDashboard = isDemoAccount || isKycApproved;
+  const kycInReview = !isDemoAccount && isKycPending;
 
   return {
     kycApplication,
@@ -33,5 +38,6 @@ export function useKycStatus() {
     isKycPending,
     isKycApproved,
     isKycRejected,
+    isDemoAccount,
   };
 }
