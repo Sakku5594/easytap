@@ -45,6 +45,7 @@ export interface IStorage {
   getGateway(id: string): Promise<Gateway | undefined>;
   createGateway(gateway: InsertGateway): Promise<Gateway>;
   updateGateway(id: string, updates: Partial<InsertGateway>): Promise<Gateway>;
+  deleteGateway(id: string): Promise<void>;
 
   // API Key operations
   getUserApiKeys(userId: string): Promise<ApiKey[]>;
@@ -218,6 +219,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(gateways.id, id))
       .returning();
     return updated;
+  }
+
+  async deleteGateway(id: string): Promise<void> {
+    await db.delete(gateways).where(eq(gateways.id, id));
   }
 
   // API Key operations

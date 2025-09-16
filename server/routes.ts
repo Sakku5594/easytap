@@ -1170,6 +1170,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update gateway status and configuration
+  app.patch('/api/admin/gateways/:id', isAuthenticated, requireAdminRoleSession, async (req, res) => {
+    try {
+      const gatewayId = req.params.id;
+      const updateData = req.body;
+      
+      // If credentials are being updated, encrypt them
+      if (updateData.credentials) {
+        updateData.credentials = await gatewayService.encryptCredentials(updateData.credentials);
+      }
+      
+      // Map generic type to implementation type if type is being updated
+      if (updateData.type) {
+        updateData.type = GatewayMapper.toImplementationType(updateData.type);
+      }
+      
+      const gateway = await storage.updateGateway(gatewayId, updateData);
+      
+      // Return with generic type
+      const responseGateway = {
+        ...gateway,
+        type: GatewayMapper.toGenericType(gateway.type),
+      };
+      
+      res.json(responseGateway);
+    } catch (error) {
+      console.error('Gateway update error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Failed to update gateway' 
+      });
+    }
+  });
+
+  // Delete gateway
+  app.delete('/api/admin/gateways/:id', isAuthenticated, requireAdminRoleSession, async (req, res) => {
+    try {
+      const gatewayId = req.params.id;
+      await storage.deleteGateway(gatewayId);
+      res.json({ success: true, message: 'Gateway deleted successfully' });
+    } catch (error) {
+      console.error('Gateway deletion error:', error);
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : 'Failed to delete gateway' 
+      });
+    }
+  });
+
   app.get('/api/admin/withdrawals/pending', isAuthenticated, requireAdminRoleSession, async (req, res) => {
     try {
       const withdrawals = await storage.getPendingWithdrawals();

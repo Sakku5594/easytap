@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Settings, Activity, AlertCircle, CheckCircle } from "lucide-react";
+import { Plus, Settings, Activity, AlertCircle, CheckCircle, Edit, Trash2, Eye, EyeOff, Power, PowerOff } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
@@ -43,12 +43,22 @@ interface Gateway {
   status: string;
   priority: number;
   isTestMode: boolean;
+  credentials?: {
+    clientId: string;
+    clientSecret: string;
+    merchantId?: string;
+    apiKey?: string;
+    secretKey?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }
 
 export default function AdminGateways() {
   const [showNewGatewayDialog, setShowNewGatewayDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [editingGateway, setEditingGateway] = useState<Gateway | null>(null);
+  const [showCredentials, setShowCredentials] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
@@ -124,6 +134,83 @@ export default function AdminGateways() {
       });
     },
   });
+
+  const updateGatewayMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<Gateway> }) => {
+      const response = await apiRequest("PATCH", `/api/admin/gateways/${id}`, updates);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/gateways"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      setShowEditDialog(false);
+      setEditingGateway(null);
+      toast({
+        title: "Gateway Updated",
+        description: "Gateway has been updated successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteGatewayMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/gateways/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/gateways"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      toast({
+        title: "Gateway Deleted",
+        description: "Gateway has been removed successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleGatewayStatus = (gateway: Gateway) => {
+    const newStatus = gateway.status === 'active' ? 'inactive' : 'active';
+    updateGatewayMutation.mutate({
+      id: gateway.id,
+      updates: { status: newStatus }
+    });
+  };
+
+  const handleEditGateway = (gateway: Gateway) => {
+    setEditingGateway(gateway);
+    setShowEditDialog(true);
+  };
+
+  const handleDeleteGateway = (gatewayId: string) => {
+    if (confirm('Are you sure you want to delete this gateway? This action cannot be undone.')) {
+      deleteGatewayMutation.mutate(gatewayId);
+    }
+  };
+
+  const toggleCredentialsVisibility = (gatewayId: string) => {
+    setShowCredentials(prev => ({
+      ...prev,
+      [gatewayId]: !prev[gatewayId]
+    }));
+  };
+
+  const maskCredential = (credential: string, show: boolean) => {
+    if (!credential) return 'Not set';
+    if (show) return credential;
+    return '*'.repeat(Math.min(credential.length, 20));
+  };
 
   const getStatusBadge = (status: string) => {
     const variants = {
@@ -471,53 +558,112 @@ export default function AdminGateways() {
         </CardHeader>
         <CardContent>
           {gateways && gateways.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {gateways.map((gateway) => (
-                <div
-                  key={gateway.id}
-                  className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-secondary/50 transition-colors"
-                  data-testid={`gateway-${gateway.id}`}
-                >
-                  <div className="flex items-center space-x-4">
-                    <div className="flex flex-col space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <h3 className="font-medium text-foreground">{gateway.name}</h3>
-                        <Badge className={getTypeColor(gateway.type)}>
-                          {gateway.type.includes('gateway-') 
-                            ? gateway.type.replace('gateway-', 'Gateway ').toUpperCase()
-                            : gateway.type.toUpperCase()}
-                        </Badge>
-                        {gateway.isTestMode && (
-                          <Badge variant="outline">Test</Badge>
-                        )}
+                <Card key={gateway.id} className="border-2" data-testid={`gateway-${gateway.id}`}>
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-3 mb-2">
+                          <h3 className="text-lg font-semibold text-foreground">{gateway.name}</h3>
+                          <Badge className={getTypeColor(gateway.type)}>
+                            {gateway.type.includes('gateway-') 
+                              ? gateway.type.replace('gateway-', 'Gateway ').toUpperCase()
+                              : gateway.type.toUpperCase()}
+                          </Badge>
+                          {gateway.isTestMode && (
+                            <Badge variant="outline">Test Mode</Badge>
+                          )}
+                          {getStatusBadge(gateway.status)}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-muted-foreground mb-4">
+                          <div><strong>Company:</strong> {gateway.companyName}</div>
+                          <div><strong>Priority:</strong> {gateway.priority}</div>
+                          <div className="md:col-span-2"><strong>API URL:</strong> {gateway.apiUrl}</div>
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                        <span>{gateway.companyName}</span>
-                        <span>•</span>
-                        <span>Priority: {gateway.priority}</span>
-                        <span>•</span>
-                        <span>{gateway.apiUrl}</span>
+                      <div className="flex items-center space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleGatewayStatus(gateway)}
+                          data-testid={`toggle-status-${gateway.id}`}
+                        >
+                          {gateway.status === 'active' ? (
+                            <><PowerOff className="h-4 w-4 mr-1" />Deactivate</>
+                          ) : (
+                            <><Power className="h-4 w-4 mr-1" />Activate</>
+                          )}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleEditGateway(gateway)}
+                          data-testid={`edit-gateway-${gateway.id}`}
+                        >
+                          <Edit className="h-4 w-4 mr-1" />Edit
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteGateway(gateway.id)}
+                          data-testid={`delete-gateway-${gateway.id}`}
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />Delete
+                        </Button>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    {getStatusBadge(gateway.status)}
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      data-testid={`test-gateway-${gateway.id}`}
-                    >
-                      Test
-                    </Button>
-                    <Button 
-                      variant="secondary" 
-                      size="sm"
-                      data-testid={`configure-gateway-${gateway.id}`}
-                    >
-                      Configure
-                    </Button>
-                  </div>
-                </div>
+                    
+                    {/* Credentials Section */}
+                    <div className="border-t pt-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-medium text-sm">Gateway Credentials</h4>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => toggleCredentialsVisibility(gateway.id)}
+                          data-testid={`toggle-credentials-${gateway.id}`}
+                        >
+                          {showCredentials[gateway.id] ? (
+                            <><EyeOff className="h-4 w-4 mr-1" />Hide</>
+                          ) : (
+                            <><Eye className="h-4 w-4 mr-1" />Show</>
+                          )}
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        <div className="bg-muted/50 p-2 rounded">
+                          <div className="font-medium mb-1">Client ID</div>
+                          <code className="text-muted-foreground">
+                            {gateway.credentials?.clientId ? maskCredential(gateway.credentials.clientId, showCredentials[gateway.id] || false) : 'Not configured'}
+                          </code>
+                        </div>
+                        <div className="bg-muted/50 p-2 rounded">
+                          <div className="font-medium mb-1">Client Secret</div>
+                          <code className="text-muted-foreground">
+                            {gateway.credentials?.clientSecret ? maskCredential(gateway.credentials.clientSecret, showCredentials[gateway.id] || false) : 'Not configured'}
+                          </code>
+                        </div>
+                        {gateway.credentials?.merchantId && (
+                          <div className="bg-muted/50 p-2 rounded">
+                            <div className="font-medium mb-1">Merchant ID</div>
+                            <code className="text-muted-foreground">
+                              {maskCredential(gateway.credentials.merchantId, showCredentials[gateway.id] || false)}
+                            </code>
+                          </div>
+                        )}
+                        {gateway.credentials?.apiKey && (
+                          <div className="bg-muted/50 p-2 rounded">
+                            <div className="font-medium mb-1">API Key</div>
+                            <code className="text-muted-foreground">
+                              {maskCredential(gateway.credentials.apiKey, showCredentials[gateway.id] || false)}
+                            </code>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           ) : (
