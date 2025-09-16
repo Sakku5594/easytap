@@ -6,12 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, AlertCircle } from "lucide-react";
+import { Plus, AlertCircle, CreditCard, Smartphone } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,13 +20,20 @@ import { useAuth } from "@/hooks/useAuth";
 
 const createWithdrawalSchema = z.object({
   amount: z.number().positive("Amount must be positive"),
-  bankDetails: z.object({
-    accountNumber: z.string().min(1, "Account number is required"),
-    ifscCode: z.string().min(1, "IFSC code is required"),
-    accountHolderName: z.string().min(1, "Account holder name is required"),
-    bankName: z.string().min(1, "Bank name is required"),
-  }),
+  settlementDetailId: z.string().min(1, "Please select a settlement method"),
 });
+
+interface SettlementDetail {
+  id: string;
+  type: 'bank' | 'upi';
+  accountName: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  bankName?: string;
+  upiId?: string;
+  status: string;
+  isDefault: boolean;
+}
 
 interface Withdrawal {
   id: string;
@@ -52,16 +60,15 @@ export default function WithdrawalRequests() {
     queryKey: ["/api/withdrawals"],
   });
 
+  const { data: approvedSettlements, isLoading: settlementsLoading } = useQuery<SettlementDetail[]>({
+    queryKey: ["/api/settlement-details/approved"],
+  });
+
   const form = useForm<z.infer<typeof createWithdrawalSchema>>({
     resolver: zodResolver(createWithdrawalSchema),
     defaultValues: {
       amount: 0,
-      bankDetails: {
-        accountNumber: "",
-        ifscCode: "",
-        accountHolderName: "",
-        bankName: "",
-      },
+      settlementDetailId: "",
     },
   });
 
@@ -173,121 +180,127 @@ export default function WithdrawalRequests() {
                 </Alert>
               </div>
 
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="amount"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Amount</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                            data-testid="withdrawal-amount-input"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              {settlementsLoading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : !approvedSettlements || approvedSettlements.length === 0 ? (
+                <div className="text-center py-6">
+                  <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="font-semibold mb-2">No Approved Settlement Details</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    You need to add and get approval for your bank account or UPI details before you can request withdrawals.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowNewWithdrawalDialog(false);
+                      // Navigate to settings page where users can add settlement details
+                      window.location.href = '/settings';
+                    }}
+                    data-testid="add-settlement-details-button"
+                  >
+                    Add Settlement Details
+                  </Button>
+                </div>
+              ) : (
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Amount</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              {...field}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              data-testid="withdrawal-amount-input"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="bankDetails.accountHolderName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Account Holder Name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter account holder name"
-                            {...field}
-                            data-testid="account-holder-name-input"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="settlementDetailId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Select Settlement Account</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                            data-testid="settlement-detail-select"
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Choose your bank account or UPI" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {approvedSettlements?.map((settlement) => (
+                                <SelectItem key={settlement.id} value={settlement.id}>
+                                  <div className="flex items-center space-x-2">
+                                    {settlement.type === 'bank' ? (
+                                      <CreditCard className="h-4 w-4" />
+                                    ) : (
+                                      <Smartphone className="h-4 w-4" />
+                                    )}
+                                    <div>
+                                      <div className="font-medium">
+                                        {settlement.accountName}
+                                        {settlement.isDefault && (
+                                          <Badge variant="secondary" className="ml-2 text-xs">
+                                            Default
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <div className="text-sm text-muted-foreground">
+                                        {settlement.type === 'bank'
+                                          ? `${settlement.bankName} - ****${settlement.accountNumber?.slice(-4)}`
+                                          : settlement.upiId}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="bankDetails.accountNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Account Number</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter account number"
-                            {...field}
-                            data-testid="account-number-input"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="bankDetails.ifscCode"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>IFSC Code</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter IFSC code"
-                            {...field}
-                            data-testid="ifsc-code-input"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="bankDetails.bankName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bank Name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter bank name"
-                            {...field}
-                            data-testid="bank-name-input"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="flex space-x-3 pt-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowNewWithdrawalDialog(false)}
-                      className="flex-1"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      className="flex-1"
-                      disabled={createWithdrawalMutation.isPending}
-                      data-testid="submit-withdrawal-request"
-                    >
-                      {createWithdrawalMutation.isPending ? "Requesting..." : "Request Withdrawal"}
-                    </Button>
-                  </div>
-                </form>
-              </Form>
+                    <div className="flex space-x-3 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setShowNewWithdrawalDialog(false)}
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="flex-1"
+                        disabled={createWithdrawalMutation.isPending}
+                        data-testid="submit-withdrawal-request"
+                      >
+                        {createWithdrawalMutation.isPending ? "Requesting..." : "Request Withdrawal"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              )}
             </DialogContent>
           </Dialog>
         </div>
