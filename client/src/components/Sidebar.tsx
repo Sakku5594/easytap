@@ -9,7 +9,8 @@ import {
   Download, 
   Settings, 
   Server,
-  LogOut
+  LogOut,
+  Building
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,6 +21,7 @@ const navigation = [
   { name: "API Keys", href: "/api-keys", icon: Key },
   { name: "Wallet", href: "/wallet", icon: Wallet },
   { name: "Withdrawals", href: "/withdrawals", icon: Download },
+  { name: "Settlement", href: "/settlement", icon: Building },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
 ];
 

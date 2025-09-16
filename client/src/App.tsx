@@ -11,6 +11,7 @@ import Transactions from "@/pages/Transactions";
 import ApiKeys from "@/pages/ApiKeys";
 import Wallet from "@/pages/Wallet";
 import Withdrawals from "@/pages/Withdrawals";
+import Settlement from "@/pages/Settlement";
 import Analytics from "@/pages/Analytics";
 import AdminGateways from "@/pages/AdminGateways";
 import AdminUsers from "@/pages/AdminUsers";
@@ -31,6 +32,7 @@ function Router() {
           <Route path="/api-keys" component={ApiKeys} />
           <Route path="/wallet" component={Wallet} />
           <Route path="/withdrawals" component={Withdrawals} />
+          <Route path="/settlement" component={Settlement} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/admin/gateways" component={AdminGateways} />
           <Route path="/admin/users" component={AdminUsers} />
