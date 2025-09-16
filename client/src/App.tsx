@@ -17,19 +17,22 @@ import Analytics from "@/pages/Analytics";
 import AdminGateways from "@/pages/AdminGateways";
 import AdminUsers from "@/pages/AdminUsers";
 import AdminKyc from "@/pages/AdminKyc";
+import AdminSettlements from "@/pages/AdminSettlements";
 import Settings from "@/pages/Settings";
 import ApiDocs from "@/pages/ApiDocs";
 import KycWizard from "@/pages/KycWizard";
 import Layout from "@/components/Layout";
 
 function Router() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { 
     needsKyc, 
     canAccessDashboard, 
     kycInReview, 
     isLoading: kycLoading 
   } = useKycStatus();
+  
+  const isAdmin = user?.role === 'admin';
 
   // Show loading indicator while checking authentication or KYC status
   if (authLoading || (isAuthenticated && kycLoading)) {
@@ -47,6 +50,23 @@ function Router() {
     <Switch>
       {!isAuthenticated ? (
         <Route path="/" component={AuthManager} />
+      ) : isAdmin ? (
+        // Admin users have access to admin routes regardless of KYC status
+        <Layout>
+          <Route path="/" component={Dashboard} />
+          <Route path="/admin/gateways" component={AdminGateways} />
+          <Route path="/admin/users" component={AdminUsers} />
+          <Route path="/admin/kyc" component={AdminKyc} />
+          <Route path="/admin/settlements" component={AdminSettlements} />
+          <Route path="/settings" component={Settings} />
+          <Route path="*">
+            {() => {
+              // Redirect admin users to admin dashboard by default
+              window.location.href = '/admin/users';
+              return null;
+            }}
+          </Route>
+        </Layout>
       ) : needsKyc ? (
         // Redirect to KYC wizard if KYC is needed
         <Layout>
@@ -98,9 +118,6 @@ function Router() {
           <Route path="/withdrawals" component={Withdrawals} />
           <Route path="/settlement" component={Settlement} />
           <Route path="/analytics" component={Analytics} />
-          <Route path="/admin/gateways" component={AdminGateways} />
-          <Route path="/admin/users" component={AdminUsers} />
-          <Route path="/admin/kyc" component={AdminKyc} />
           <Route path="/settings" component={Settings} />
         </Layout>
       ) : (
