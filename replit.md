@@ -2,7 +2,7 @@
 
 ## Overview
 
-PayTap is a unified payment gateway aggregator platform that provides a single API interface for integrating multiple premium payment gateways. The system serves as an abstraction layer between client applications and various payment providers (PayU, Cashfree, Axis), offering features like transaction management, commission tracking, wallet system, withdrawal processing, and comprehensive admin controls.
+EasyTap is a unified payment gateway aggregator platform that provides a single API interface for integrating multiple premium payment gateways. The system serves as an abstraction layer between client applications and various payment providers (PayU, Cashfree, Axis), offering features like transaction management, commission tracking, wallet system, withdrawal processing, and comprehensive admin controls.
 
 The platform is built as a full-stack web application with a React frontend for dashboard management and an Express.js backend providing both web interface and RESTful APIs for payment processing.
 

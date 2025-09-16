@@ -34,12 +34,16 @@ function Router() {
   const isAdmin = user?.role === 'admin';
 
   // Show loading indicator while checking authentication or KYC status
-  if (authLoading || (isAuthenticated && kycLoading)) {
+  const showKycLoading = isAuthenticated && kycLoading;
+  
+  if (authLoading || showKycLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
+          <p className="text-muted-foreground">
+            {authLoading ? 'Authenticating...' : 'Checking account status...'}
+          </p>
         </div>
       </div>
     );

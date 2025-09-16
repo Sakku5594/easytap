@@ -418,18 +418,19 @@ function BusinessInfoStep({ data, onNext, onPrev, isFirst }: StepProps) {
             )}
           />
 
-          <div className="flex justify-between pt-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-6">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onPrev}
               disabled={isFirst}
+              className="w-full sm:w-auto"
               data-testid="button-prev"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Previous
             </Button>
-            <Button type="submit" data-testid="button-next">
+            <Button type="submit" className="w-full sm:w-auto" data-testid="button-next">
               Next
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
@@ -489,7 +490,7 @@ function AddressStep({ data, onNext, onPrev, isFirst }: StepProps) {
             )}
           />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="city"
@@ -519,7 +520,7 @@ function AddressStep({ data, onNext, onPrev, isFirst }: StepProps) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="pincode"
@@ -549,18 +550,19 @@ function AddressStep({ data, onNext, onPrev, isFirst }: StepProps) {
             />
           </div>
 
-          <div className="flex justify-between pt-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-6">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onPrev}
               disabled={isFirst}
+              className="w-full sm:w-auto"
               data-testid="button-prev"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Previous
             </Button>
-            <Button type="submit" data-testid="button-next">
+            <Button type="submit" className="w-full sm:w-auto" data-testid="button-next">
               Next
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
@@ -620,18 +622,19 @@ function ContactStep({ data, onNext, onPrev, isFirst }: StepProps) {
             )}
           />
 
-          <div className="flex justify-between pt-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-6">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onPrev}
               disabled={isFirst}
+              className="w-full sm:w-auto"
               data-testid="button-prev"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Previous
             </Button>
-            <Button type="submit" data-testid="button-next">
+            <Button type="submit" className="w-full sm:w-auto" data-testid="button-next">
               Next
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
@@ -733,18 +736,19 @@ function SignatoryStep({ data, onNext, onPrev, isFirst }: StepProps) {
             )}
           />
 
-          <div className="flex justify-between pt-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-6">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onPrev}
               disabled={isFirst}
+              className="w-full sm:w-auto"
               data-testid="button-prev"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Previous
             </Button>
-            <Button type="submit" data-testid="button-next">
+            <Button type="submit" className="w-full sm:w-auto" data-testid="button-next">
               Next
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
@@ -854,18 +858,19 @@ function BankDetailsStep({ data, onNext, onPrev, isFirst }: StepProps) {
             )}
           />
 
-          <div className="flex justify-between pt-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-6">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onPrev}
               disabled={isFirst}
+              className="w-full sm:w-auto"
               data-testid="button-prev"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Previous
             </Button>
-            <Button type="submit" data-testid="button-next">
+            <Button type="submit" className="w-full sm:w-auto" data-testid="button-next">
               Next
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
@@ -1078,18 +1083,19 @@ function DocumentsStep({ data, onNext, onPrev, isFirst }: StepProps) {
             )}
           />
 
-          <div className="flex justify-between pt-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-3 pt-6">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onPrev}
               disabled={isFirst}
+              className="w-full sm:w-auto"
               data-testid="button-prev"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Previous
             </Button>
-            <Button type="submit" data-testid="button-next">
+            <Button type="submit" className="w-full sm:w-auto" data-testid="button-next">
               Next
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>

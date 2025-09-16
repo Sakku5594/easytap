@@ -68,7 +68,7 @@ export default function MobileNavigation({ open, onOpenChange }: MobileNavigatio
                   <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                     <CreditCard className="h-4 w-4 text-primary-foreground" />
                   </div>
-                  <span className="text-xl font-bold text-foreground">PayTap</span>
+                  <span className="text-xl font-bold text-foreground">EasyTap</span>
                 </div>
                 <Button
                   variant="ghost"
