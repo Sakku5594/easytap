@@ -29,7 +29,9 @@ import { eq, and, desc, sql, inArray } from "drizzle-orm";
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  createUserWithPassword(userData: { username: string; email?: string; passwordHash: string; role?: string; firstName?: string; lastName?: string }): Promise<User>;
   updateUserWallet(userId: string, amount: string): Promise<void>;
 
   // Gateway operations
@@ -98,6 +100,34 @@ export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUserWithPassword(userData: {
+    username: string;
+    email?: string;
+    passwordHash: string;
+    role?: string;
+    firstName?: string;
+    lastName?: string;
+  }): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        username: userData.username,
+        email: userData.email,
+        passwordHash: userData.passwordHash,
+        role: userData.role || 'user',
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        status: 'active',
+      })
+      .returning();
     return user;
   }
 
