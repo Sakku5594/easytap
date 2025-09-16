@@ -288,12 +288,6 @@ export default function LoginPage({ onShowSignup, onShowForgotPassword }: LoginP
             </p>
           </div>
           
-          {/* Demo Credentials */}
-          <div className="mt-8 p-4 rounded-lg border border-white/20 bg-white/5">
-            <p className="text-sm text-gray-300 mb-2 font-medium">Demo Credentials:</p>
-            <p className="text-xs text-gray-400">User: userdemo / userdemo</p>
-            <p className="text-xs text-gray-400">Admin: admindemo / admindemo</p>
-          </div>
         </div>
       </div>
       

@@ -90,11 +90,6 @@ export default function Landing() {
               >
                 Continue with Replit Auth
               </Button>
-              <div className="text-sm text-muted-foreground mt-4">
-                <p><strong>Demo Credentials:</strong></p>
-                <p>User: userdemo / userdemo</p>
-                <p>Admin: admindemo / admindemo</p>
-              </div>
             </div>
           ) : (
             <Card className="max-w-md mx-auto">
@@ -115,7 +110,7 @@ export default function Landing() {
                           <FormLabel>Username</FormLabel>
                           <FormControl>
                             <Input 
-                              placeholder="Enter username (userdemo or admindemo)" 
+                              placeholder="Enter username" 
                               {...field} 
                               data-testid="username-input"
                             />
