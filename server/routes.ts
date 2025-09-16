@@ -1353,10 +1353,10 @@ async function initializeDemoUsers() {
 
     // Create additional demo users
     const additionalDemoUsers = [
-      { username: 'user1demo', password: 'pass1@123', email: 'user1demo@demo.com', firstName: 'User1', lastName: 'Demo' },
-      { username: 'user2demo', password: 'pass2@123', email: 'user2demo@demo.com', firstName: 'User2', lastName: 'Demo' },
-      { username: 'user3demo', password: 'pass3@123', email: 'user3demo@demo.com', firstName: 'User3', lastName: 'Demo' },
-      { username: 'user4demo', password: 'pass4@123', email: 'user4demo@demo.com', firstName: 'User4', lastName: 'Demo' }
+      { username: 'smdr178', password: 'Magic@1296', email: 'smdr178@demo.com', firstName: 'User1', lastName: 'Demo' },
+      { username: 'waqz1955', password: 'Dubai@5634', email: 'waqz1955@demo.com', firstName: 'User2', lastName: 'Demo' },
+      { username: 'desw39348', password: 'Present@4321', email: 'desw39348@demo.com', firstName: 'User3', lastName: 'Demo' },
+      { username: 'Mine2456', password: 'Shrp@5566', email: 'Mine2456@demo.com', firstName: 'User4', lastName: 'Demo' }
     ];
 
     for (const userData of additionalDemoUsers) {
