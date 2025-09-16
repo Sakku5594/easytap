@@ -1,43 +1,14 @@
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import { 
-  BarChart3, 
-  CreditCard, 
-  Home, 
-  Key, 
-  Users, 
-  Wallet, 
-  Download, 
-  Settings, 
-  Server,
+  CreditCard,
   LogOut,
-  Building,
-  BookOpen,
-  FileCheck
+  Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import UserProfile from "./UserProfile";
-
-const navigation = [
-  { name: "Dashboard", href: "/", icon: Home },
-  { name: "Transactions", href: "/transactions", icon: CreditCard },
-  { name: "API Keys", href: "/api-keys", icon: Key },
-  { name: "API Documentation", href: "/api-docs", icon: BookOpen },
-  { name: "Wallet", href: "/wallet", icon: Wallet },
-  { name: "Withdrawals", href: "/withdrawals", icon: Download },
-  { name: "Settlement", href: "/settlement", icon: Building },
-];
-
-const adminNavigation = [
-  { name: "Dashboard", href: "/", icon: Home },
-  { name: "Users", href: "/admin/users", icon: Users },
-  { name: "KYC Management", href: "/admin/kyc", icon: FileCheck },
-  { name: "Settlement Accounts", href: "/admin/settlements", icon: Building },
-  { name: "Gateways", href: "/admin/gateways", icon: Server },
-  { name: "User-Gateway Mapping", href: "/admin/gateway-mapping", icon: Settings },
-  { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
-];
+import { navigation, adminNavigation } from "./MobileNavigation";
 
 export default function Sidebar() {
   const [location] = useLocation();

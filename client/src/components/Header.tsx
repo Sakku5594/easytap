@@ -1,8 +1,11 @@
 import { Menu, Bell } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import MobileNavigation from "./MobileNavigation";
 
 export default function Header() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   return (
     <header className="bg-card border-b border-border">
       <div className="px-4 sm:px-6 lg:px-8">
@@ -12,6 +15,7 @@ export default function Header() {
               variant="ghost"
               size="icon"
               className="md:hidden text-muted-foreground hover:text-foreground"
+              onClick={() => setMobileMenuOpen(true)}
               data-testid="mobile-menu-button"
             >
               <Menu className="h-5 w-5" />
@@ -34,6 +38,12 @@ export default function Header() {
           </div>
         </div>
       </div>
+      
+      {/* Mobile Navigation Drawer */}
+      <MobileNavigation 
+        open={mobileMenuOpen} 
+        onOpenChange={setMobileMenuOpen} 
+      />
     </header>
   );
 }
