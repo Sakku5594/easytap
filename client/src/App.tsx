@@ -60,11 +60,7 @@ function Router() {
           <Route path="/admin/settlements" component={AdminSettlements} />
           <Route path="/settings" component={Settings} />
           <Route path="*">
-            {() => {
-              // Redirect admin users to admin dashboard by default
-              window.location.href = '/admin/users';
-              return null;
-            }}
+            <AdminUsers />
           </Route>
         </Layout>
       ) : needsKyc ? (
